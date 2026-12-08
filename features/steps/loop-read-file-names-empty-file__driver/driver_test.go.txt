@@ -1,0 +1,42 @@
+package tools_test
+
+// Acceptance driver injected by Go's overlay: it calls the public read_file tool on a
+// workspace file and prints one JSON line with the classified result.
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/KogenAI/kogen-loop/sys"
+	"github.com/KogenAI/kogen-loop/tools"
+)
+
+func TestLoopReadFileNamesEmptyFileDriver(t *testing.T) {
+	var c struct {
+		Content   string `json:"content"`
+		Arguments string `json:"arguments"`
+	}
+	if err := json.Unmarshal([]byte(os.Getenv("LRFNEF_CASE")), &c); err != nil {
+		t.Fatal(err)
+	}
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "target.txt"), []byte(c.Content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	tl := &tools.Tools{Root: root, Session: sys.NewWith(os.Environ(), root), Enabled: []string{tools.ReadFileTool}}
+	got, err := tl.CallClassified(context.Background(), tools.Call{Name: tools.ReadFileTool, Arguments: c.Arguments})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := json.Marshal(map[string]any{"text": got.Text, "errorKind": got.ErrorKind, "malformedClass": got.MalformedClass, "typed": got.Parts != nil})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fmt.Printf("LRFNEF_RESULT %s\n", out)
+}

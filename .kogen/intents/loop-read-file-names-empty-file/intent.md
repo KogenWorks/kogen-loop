@@ -1,0 +1,40 @@
+# Name an empty file when read_file returns it
+
+Slug: loop-read-file-names-empty-file
+Model: not applicable — read_file is a stateless function of the file's bytes and its line arguments
+Acceptance:
+- .kogen/intents/loop-read-file-names-empty-file/acceptance.feature
+- features/steps/loop-read-file-names-empty-file__steps.js
+- features/steps/loop-read-file-names-empty-file__driver/driver_test.go.txt
+
+A successful read_file of a file with zero bytes returns the text `(empty file)` instead of an empty string, following the existing `(no files)` and `(no matches)` placeholders. It applies whatever start_line and end_line say, is not an error and carries no error kind or malformed class. Files with any content, including a file made only of a newline, keep numbered output and never show the placeholder. Change the read_file handler in tools/tools.go; add tests in tools/tools_extra_test.go.
+
+Because an empty file now answers `(empty file)` before any line-range check, the past-the-end notice no longer applies to an empty file. The workspace snapshot, which must equal the delivered read_file output, shows the same placeholder through one shared constant. Update the existing expectations of an empty read_file result (the e.txt cases in tools/tools_extra_test.go, the `empty` case in tools/read_file_binary_test.go, and the golden-replay overrides for `empty.txt` and `empty-new.txt` in the `supersededByLineRange` map of tools/tools_test.go, without editing tools/testdata/tools_golden.json) and the sentence of docs/contract/loop-v1.md that says an empty file returns an empty text or the past-the-end notice.
+
+## Decisions
+- A successful read_file of a zero-byte file returns `(empty file)` whatever line arguments are given; it is not an error. Files with content, including a lone newline, keep numbered output and never show the placeholder. (constraint: any file with at least one byte keeps numbered output) (constraint: the placeholder never appears for a non-empty file) (constraint: binary-file and past-the-end notices for non-empty files are unchanged) (evidence: tools/tools.go; tools/tools_extra_test.go) (assumption: an empty file read with start_line 1 previously returned the past-the-end notice; it now returns the placeholder, as the third scenario requires) (source: request)
+- The workspace snapshot shows `(empty file)` for a zero-byte file, sharing one constant with the read_file handler. (constraint: use one shared constant, not two copies of the literal) (evidence: tools/snapshot.go; tools/snapshot_test.go) (assumption: the request names only the read_file handler; the snapshot change is the minimum that keeps the existing equality test true) (source: request)
+- Existing expectations of an empty read_file result are updated and a new TestReadFileNamesAnEmptyFile is added to tools/tools_extra_test.go; the contract document is updated. (constraint: do not edit tools/testdata/tools_golden.json; override in the existing superseded map instead) (constraint: keep the rest of those tests) (evidence: tools/tools_extra_test.go; tools/read_file_binary_test.go; tools/tools_test.go; docs/contract/loop-v1.md) (source: request)
+- Acceptance runs the public tools.Tools read_file through a Go driver test injected with go test -overlay and observes result text, error kind and malformed class. (constraint: the driver lives at features/steps/loop-read-file-names-empty-file__driver/driver_test.go.txt and is never run by ordinary go test) (evidence: tools/helper_test.go; tools/tools.go; features/steps/README.md) (assumption: acceptance uses the default Go build cache; a cold cache lengthens the first step) (source: request)
+- A successful read_file of a file with zero bytes returns the text `(empty file)` whatever line arguments are given (none, start_line 0 or 1, end_line 5); it is not an error and carries no error kind or malformed class. (decision: D1, round 1) (constraint: Any file with at least one byte, including a file made only of a newline, keeps numbered output (`1` + tab for a lone newline)) (constraint: The placeholder never appears for a non-empty file) (constraint: The existing binary-file and past-the-end notices for non-empty files are unchanged) (evidence: tools/tools.go; tools/tools_extra_test.go) (assumption: An empty file read with start_line 1 previously returned `(start_line 1 is past the end of <path>; line count: 0)`; that now becomes `(empty file)` as the request's third scenario requires.) (source: request)
+- The workspace snapshot shows `(empty file)` under the read_file header of a zero-byte file, sharing one constant with the read_file handler. (decision: D2, round 1) (constraint: Use one shared constant for the placeholder text, not two copies of the literal) (evidence: tools/snapshot.go; tools/snapshot_test.go) (assumption: The request names only the read_file handler; the snapshot change is the minimum needed to keep the existing equality test true.) (source: request)
+- Existing expectations of an empty read_file result are updated, not kept: tools_extra_test.go e.txt cases, read_file_binary_test.go `empty` case, and the golden-replay overrides for empty.txt and empty-new.txt in tools_test.go; docs/contract/loop-v1.md sentence saying an empty file returns empty text / the past-the-end notice for an empty file is rewritten to the placeholder. A new test TestReadFileNamesAnEmptyFile is added to tools_extra_test.go. (decision: D3, round 1) (constraint: Do not edit tools/testdata/tools_golden.json; override in the existing superseded map instead) (constraint: Keep the rest of those tests) (evidence: tools/tools_extra_test.go; tools/read_file_binary_test.go; tools/tools_test.go; docs/contract/loop-v1.md) (assumption: none) (source: request)
+- Acceptance runs the public tools.Tools read_file through a Go driver test injected with go test -overlay, and observes the classified result text, error kind and malformed class. (decision: D4, round 1) (constraint: Driver lives at features/steps/loop-read-file-names-empty-file__driver/driver_test.go.txt and is never run by ordinary go test) (evidence: tools/helper_test.go; tools/tools.go; features/steps/README.md) (assumption: Acceptance runs go test with the default Go build cache; a cold cache lengthens the first step.) (source: request)
+
+## Source comparison
+- Addressed: request scenario 1 (zero-byte file, no line arguments, exactly `(empty file)`, not an error) maps to the first scenario of acceptance.feature.
+- Addressed: request scenario 2 (a file holding only a newline gives `1` + tab and no placeholder) maps to the second scenario.
+- Addressed: request scenario 3 (zero-byte file with start_line 1 and end_line 5 gives exactly `(empty file)`) maps to the third scenario; it supersedes the old past-the-end notice for empty files.
+- Addressed: request scenario 4 (`alpha` and `beta` lines give `1`, tab, `alpha`, newline, `2`, tab, `beta`, no placeholder) maps to the fourth scenario.
+- Addressed: the required tests in tools/tools_extra_test.go are listed under Tests.
+- Superseded: the old empty-string result of read_file for a zero-byte file and the past-the-end notice for an empty file; the snapshot and contract document follow it. No compatibility path is kept.
+
+## Tests
+- A zero-byte file returns `(empty file)` with no line arguments and with start_line 1 and end_line 5, with no error kind or malformed class: add TestReadFileNamesAnEmptyFile to tools/tools_extra_test.go and update the e.txt cases there (unit)
+- A file of a single newline returns `1` + tab and a two-line file keeps numbered output with no placeholder: the same new test (unit)
+- Existing empty-file expectations follow the new text: update the `empty` case in tools/read_file_binary_test.go and the `empty.txt` and `empty-new.txt` overrides in tools/tools_test.go (regression)
+- The snapshot shows the delivered read_file text for an empty file: keep TestSnapshotIsTheDeliveredToolOutputs (existing)
+- The four requested outcomes through the public tool entry point: the four scenarios of acceptance.feature (scenario)
+
+## Feasibility
+- none
