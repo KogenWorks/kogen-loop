@@ -557,10 +557,15 @@ func (t *Tools) writeFile(args map[string]any) Classified {
 	if err := mkdirAll(filepath.Dir(abs)); err != nil {
 		return failed(api.ToolErrorFile, "error: "+path+": "+reason(err))
 	}
-	if err := writeFile(abs, content); err != nil {
+	replaced, err := writeFile(abs, content)
+	if err != nil {
 		return failed(api.ToolErrorFile, "error: "+path+": "+reason(err))
 	}
-	return Classified{Text: "ok"}
+	verb := "created"
+	if replaced {
+		verb = "replaced"
+	}
+	return Classified{Text: fmt.Sprintf("ok: %s %s (%d bytes)", verb, path, len(content))}
 }
 
 // writeDestination resolves path for a write and refuses a protected one before anything
@@ -634,7 +639,7 @@ func (t *Tools) replaceText(args map[string]any) Classified {
 	default:
 		return failed(api.ToolErrorFile, "error: "+path+": old_text is ambiguous: "+occurrencesText(content, oldText, n))
 	}
-	if err := writeFile(abs, strings.Replace(content, oldText, newText, 1)); err != nil {
+	if _, err := writeFile(abs, strings.Replace(content, oldText, newText, 1)); err != nil {
 		return failed(api.ToolErrorFile, "error: "+path+": "+reason(err))
 	}
 	return Classified{Text: "ok"}
@@ -715,17 +720,18 @@ func resolvedWriteDestination(path string) (string, error) {
 // errBadArg is what a path with a NUL byte is: not a file name at all.
 var errBadArg = errors.New("badarg")
 
-func writeFile(abs, content string) error {
+// writeFile stores content at abs and reports whether it replaced an existing file.
+func writeFile(abs, content string) (bool, error) {
 	if strings.ContainsRune(abs, 0) {
-		return errBadArg
+		return false, errBadArg
 	}
 	target, mode, err := replacementTarget(abs)
 	if err != nil {
-		return err
+		return false, err
 	}
 	tmp, err := createSibling(target, mode)
 	if err != nil {
-		return err
+		return false, err
 	}
 	_, err = tmp.WriteString(content)
 	if cerr := tmp.Close(); err == nil {
@@ -737,7 +743,7 @@ func writeFile(abs, content string) error {
 	if err != nil {
 		os.Remove(tmp.Name())
 	}
-	return err
+	return mode >= 0, err
 }
 
 // replacementTarget is the file a write replaces and the permission bits its replacement
