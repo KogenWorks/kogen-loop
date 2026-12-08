@@ -67,7 +67,7 @@ func TestReplaceTextRefusesEmptyOldText(t *testing.T) {
 func TestReplaceTextUniqueStillReplaces(t *testing.T) {
 	t.Parallel()
 	got, after := replaceTextCase(t, "a\nx = 1\nb\n", "x = 1")
-	if got.Text != "ok" || got.ErrorKind != "" || after != "a\nNEW\nb\n" {
+	if got.Text != "ok: replaced 1 occurrence at line 2; file now has 3 lines" || got.ErrorKind != "" || after != "a\nNEW\nb\n" {
 		t.Errorf("got %q (%v), file %q", got.Text, got.ErrorKind, after)
 	}
 }
@@ -108,7 +108,42 @@ func TestReplaceTextMissWithoutCRLFHint(t *testing.T) {
 func TestReplaceTextSingleLinePreservesCRLF(t *testing.T) {
 	t.Parallel()
 	got, after := replaceTextCase(t, "alpha\r\nbeta\r\n", "beta")
-	if got.Text != "ok" || got.ErrorKind != "" || after != "alpha\r\nNEW\r\n" {
+	if got.Text != "ok: replaced 1 occurrence at line 2; file now has 2 lines" || got.ErrorKind != "" || after != "alpha\r\nNEW\r\n" {
 		t.Errorf("got %q (%v), file %q", got.Text, got.ErrorKind, after)
+	}
+}
+
+func TestReplaceTextReportsChangedLineAndEditedLineCount(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ name, content, old, replacement, want, after string }{
+		{"third line", "one\ntwo\nthree\nfour\n", "three", "3", "ok: replaced 1 occurrence at line 3; file now has 4 lines", "one\ntwo\n3\nfour\n"},
+		{"multiline match", "a\nb\nc\nd", "b\nc", "x", "ok: replaced 1 occurrence at line 2; file now has 3 lines", "a\nx\nd"},
+		{"adds lines", "x\ny\n", "y", "p\nq\nr", "ok: replaced 1 occurrence at line 2; file now has 4 lines", "x\np\nq\nr\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root, err := filepath.EvalSymlinks(t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			file := filepath.Join(root, "f.txt")
+			if err := os.WriteFile(file, []byte(c.content), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			tl := newTools(root, ReplaceTextTool)
+			got, err := tl.RunClassified(context.Background(), ReplaceTextTool, map[string]any{"path": "f.txt", "old_text": c.old, "new_text": c.replacement})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Text != c.want || got.ErrorKind != "" {
+				t.Errorf("got %q (%v), want %q success", got.Text, got.ErrorKind, c.want)
+			}
+			after, err := os.ReadFile(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(after) != c.after {
+				t.Errorf("file = %q, want %q", after, c.after)
+			}
+		})
 	}
 }

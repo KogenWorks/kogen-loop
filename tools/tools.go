@@ -645,10 +645,12 @@ func (t *Tools) replaceText(args map[string]any) Classified {
 	default:
 		return failed(api.ToolErrorFile, "error: "+path+": old_text is ambiguous: "+occurrencesText(content, oldText, n))
 	}
-	if _, err := writeFile(abs, strings.Replace(content, oldText, newText, 1)); err != nil {
+	line := 1 + strings.Count(content[:strings.Index(content, oldText)], "\n")
+	edited := strings.Replace(content, oldText, newText, 1)
+	if _, err := writeFile(abs, edited); err != nil {
 		return failed(api.ToolErrorFile, "error: "+path+": "+reason(err))
 	}
-	return Classified{Text: "ok"}
+	return Classified{Text: fmt.Sprintf("ok: replaced 1 occurrence at line %d; file now has %d lines", line, lineCount(edited))}
 }
 
 // maxListedOccurrences bounds how many start lines an ambiguity refusal lists.
