@@ -1005,6 +1005,9 @@ func (t *Tools) searchText(args map[string]any) Classified {
 	if refused.Text != "" {
 		return refused
 	}
+	if pattern == "" {
+		return failed(api.ToolErrorGit, "error: pattern is empty; give a regular expression to search for")
+	}
 	re, err := regexp.Compile(pattern)
 	if err != nil {
 		return failed(api.ToolErrorGit, "error: invalid pattern: "+strings.TrimPrefix(err.Error(), "error parsing regexp: "))

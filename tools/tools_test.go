@@ -113,7 +113,8 @@ func TestToolsMatchTheElixirResults(t *testing.T) {
 				case 97:
 					wantText = "1\tone\n2\ttwo\n3\tthree"
 				case 132:
-					wantText = strings.Replace(wantText, "a.txt:1:through link", "a.txt:1:one\na.txt:2:two\na.txt:3:three", 1)
+					// Empty patterns no longer list the repository contents.
+					wantText = "error: pattern is empty; give a regular expression to search for"
 				case 133:
 					wantText = "a.txt:1:one\na.txt:2:two"
 				}
