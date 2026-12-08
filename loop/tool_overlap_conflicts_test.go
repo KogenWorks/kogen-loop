@@ -137,7 +137,7 @@ func TestToolOverlapConflicts(t *testing.T) {
 			t.Run(name, func(t *testing.T) {
 				t.Parallel()
 				run, repo, _, _ := olConflict(t, func(root string) {
-					for _, dir := range []string{"x/y", "b", "d/e"} {
+					for _, dir := range []string{"x/y", "x/b", "b", "d/e"} {
 						if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
 							t.Fatal(err)
 						}

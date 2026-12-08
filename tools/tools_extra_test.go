@@ -431,7 +431,7 @@ func TestListAndSearchUseTheRepoGiven(t *testing.T) {
 	if got := run(t, tools, SearchTextTool, map[string]any{"pattern": "needle"}); strings.Contains(got, "x.log") || !strings.Contains(got, "new.txt:1:needle") {
 		t.Errorf("search: %q", got)
 	}
-	if got := run(t, tools, ListFilesTool, map[string]any{"path": "nothing-here"}); got != "(no files)" {
+	if got := run(t, tools, ListFilesTool, map[string]any{"path": "nothing-here"}); got != "error: nothing-here does not exist" {
 		t.Errorf("list: %q", got)
 	}
 }

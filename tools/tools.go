@@ -835,7 +835,8 @@ func (t *Tools) session() *sys.Session {
 }
 
 // pathspec is the Git path restriction for a path argument: none for the root itself. A path
-// that leaves the root, by name, home, `..` or a symlink, is refused with the error text.
+// that leaves the root, by name, home, `..` or a symlink, is refused with the error text, and so
+// is one that does not exist (not found).
 func (t *Tools) pathspec(args map[string]any) ([]string, Classified) {
 	path := "."
 	if _, supplied := args["path"]; supplied {
@@ -857,6 +858,10 @@ func (t *Tools) pathspec(args map[string]any) ([]string, Classified) {
 			return nil, failed(api.ToolErrorOutsideRoot, text)
 		}
 		return nil, failed(api.ToolErrorFile, "error: "+path+": "+reason(err))
+	}
+	// A path that names nothing is not an empty result: Git would answer it as one.
+	if _, err := t.contain(path, false); isErrno(err, syscall.ENOENT) {
+		return nil, failed(api.ToolErrorNotFound, "error: "+path+" does not exist")
 	}
 	// Git sees the path as written when that stays inside; the resolved one otherwise.
 	_, rel := t.resolve(path)
