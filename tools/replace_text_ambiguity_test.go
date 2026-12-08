@@ -71,3 +71,44 @@ func TestReplaceTextUniqueStillReplaces(t *testing.T) {
 		t.Errorf("got %q (%v), file %q", got.Text, got.ErrorKind, after)
 	}
 }
+
+func TestReplaceTextCRLFOnlyMiss(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ content, line string }{
+		{"one\r\nalpha\r\nbeta\r\nthree\r\n", "2"},
+		{"alpha\r\nbeta\r\n", "1"},
+	} {
+		got, after := replaceTextCase(t, c.content, "alpha\nbeta")
+		if got.ErrorKind != api.ToolErrorFile || !strings.HasPrefix(got.Text, "error: f.txt: old_text not found") || !strings.Contains(got.Text, "CRLF") || !strings.Contains(got.Text, "starting at line "+c.line) {
+			t.Errorf("got %q (%v)", got.Text, got.ErrorKind)
+		}
+		if after != c.content {
+			t.Errorf("file changed to %q", after)
+		}
+	}
+}
+
+func TestReplaceTextMissWithoutCRLFHint(t *testing.T) {
+	t.Parallel()
+	for _, content := range []string{
+		"alpha\r\ngamma\r\n",
+		"alpha\ngamma\n",
+		"alpha\r\nbeta\r\nalpha\r\nbeta\r\n",
+	} {
+		got, after := replaceTextCase(t, content, "alpha\nbeta")
+		if got.Text != "error: f.txt: old_text not found" || got.ErrorKind != api.ToolErrorFile {
+			t.Errorf("got %q (%v)", got.Text, got.ErrorKind)
+		}
+		if after != content {
+			t.Errorf("file changed to %q", after)
+		}
+	}
+}
+
+func TestReplaceTextSingleLinePreservesCRLF(t *testing.T) {
+	t.Parallel()
+	got, after := replaceTextCase(t, "alpha\r\nbeta\r\n", "beta")
+	if got.Text != "ok" || got.ErrorKind != "" || after != "alpha\r\nNEW\r\n" {
+		t.Errorf("got %q (%v), file %q", got.Text, got.ErrorKind, after)
+	}
+}

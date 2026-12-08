@@ -634,7 +634,13 @@ func (t *Tools) replaceText(args map[string]any) Classified {
 	content := string(data)
 	switch n := strings.Count(content, oldText); n {
 	case 0:
-		return failed(api.ToolErrorFile, "error: "+path+": old_text not found")
+		text := "error: " + path + ": old_text not found"
+		normalized := strings.ReplaceAll(content, "\r\n", "\n")
+		if strings.Count(normalized, oldText) == 1 {
+			line := 1 + strings.Count(normalized[:strings.Index(normalized, oldText)], "\n")
+			text += "; file uses CRLF line endings; match starting at line " + strconv.Itoa(line) + "; use \"\\r\\n\" for line breaks in old_text"
+		}
+		return failed(api.ToolErrorFile, text)
 	case 1:
 	default:
 		return failed(api.ToolErrorFile, "error: "+path+": old_text is ambiguous: "+occurrencesText(content, oldText, n))
