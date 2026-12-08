@@ -418,7 +418,7 @@ A `tool.result` is an error when its delivered text starts with `error: ` or `re
 | class | condition |
 |---|---|
 | `unknown_tool` | the name is not an enabled tool (unknown, or known but not enabled) |
-| `missing_argument` | a required string argument is absent: `path` of `read_file`, `write_file` and `view_image`, `content` of `write_file`, `pattern` of `search_text`; a `shell` call with neither a non-blank string `command` nor a non-blank string `handle` |
+| `missing_argument` | a required string argument is absent: `path` of `read_file`, `write_file`, `replace_text` and `view_image`, `content` of `write_file`, `old_text` and `new_text` of `replace_text`, `pattern` of `search_text`; a `shell` call with neither a non-blank string `command` nor a non-blank string `handle` |
 | `wrong_argument_type` | that argument is present but not a string (JSON `null` included); a `shell` `command` that is not a string without a non-blank `handle`; a `read_file` `start_line` or `end_line` that is not a JSON integer or is too large to represent |
 | `conflicting_arguments` | a `shell` call with both a non-blank string `command` and a non-blank string `handle`; a `read_file` `end_line` before its effective start |
 
@@ -433,8 +433,8 @@ Where a tool checks several arguments the class follows the one the text names (
 | `not_found` | `read_file` of a path that does not exist |
 | `is_folder` | `read_file` of a folder |
 | `outside_root` | root containment refused the path of `read_file`, `view_image`, `list_files` or `search_text` (`~`, absolute outside the root, `..` escape, symlink leaving the root, top-anchored Git pathspec) |
-| `file_error` | any other file-system failure of `read_file`, `write_file`, or resolving the path of `list_files` or `search_text` |
-| `protected` | `write_file` refused a protected path |
+| `file_error` | any other file-system failure of `read_file`, `write_file`, `replace_text` (including an `old_text` that is not found or is ambiguous), or resolving the path of `list_files` or `search_text` |
+| `protected` | `write_file` or `replace_text` refused a protected path |
 | `git_failed` | the Git command of `list_files` or `search_text` failed or could not start, or the `search_text` pattern contains a NUL byte or is not valid RE2 |
 | `unknown_shell_handle` | a `shell` retrieval with an unknown or expired handle |
 | `foreign_kill` | the foreign-kill filter refused a `shell` command (`rule` stays in the event) |
@@ -461,6 +461,10 @@ Where a tool checks several arguments the class follows the one the text names (
 - `deadline_seconds` > 0 bounds the whole round. Expiry is `error` `loop/deadline` with exit 1.
 - stdin carries only the task (`--task -`). There's no interactive control channel in v1.
 
+### `replace_text`
+
+`replace_text` takes the required strings `path`, `old_text` and `new_text` and replaces the single occurrence of `old_text` in an existing file, leaving the rest byte for byte; success is `ok`. It resolves the path, refuses protected paths and writes atomically exactly as `write_file` does. A missing file, an `old_text` that is not found (`error: <path>: old_text not found`) or one that occurs more than once (`error: <path>: old_text is ambiguous: ...`) is a `file_error` that leaves the file unchanged; no file or folder is created.
+
 ### Atomic `write_file`
 
 `write_file` writes a temporary file next to the target (mode 0666 for a new file, subject to the umask; an existing regular file keeps its permission bits), checks the write and the close, and only then renames it over the target. A failed write leaves the previous bytes and removes the temporary file; the result is `error: <path>: <reason>`. An existing symlink is followed and remains a link. A link before a `..` is followed first, and an unresolvable link there is a file error. Nonregular targets (`eisdir`, `einval`) and files the caller cannot write (`eacces`) are refused without a change, as are paths named in `Tools.Protected` either directly or as the resolved destination (including dangling links). A protected refusal names the root-relative protected destination and occurs before creating directories or changing bytes. This protection does not confine writes to the root or guard against concurrent link changes. Because the replacement is a new inode, a hardlink alias keeps the previous bytes; this is not a filesystem sandbox, and no multi-file transaction or directory-fsync durability is promised. A file in a folder the caller cannot write to can no longer be replaced in place.
@@ -482,7 +486,7 @@ With `session.dir`, the loop writes `session.json` atomically (0600, directory 0
 {
   "protocol": "kogen-loop/v1", "library": "loop/v1", "version": "<digest or dev label>",
   "providers": ["chatgpt", "supergrok", "opencode-go", "anthropic", "openai-compatible", "messages-compatible"],
-  "tools": ["read_file", "write_file", "list_files", "search_text", "shell", "view_image", "documentation"],
+  "tools": ["read_file", "write_file", "replace_text", "list_files", "search_text", "shell", "view_image", "documentation"],
   "terminal_default": ["finish"],
   "session_resume": "transcript",
   "context_policies": ["condense_over_budget"],

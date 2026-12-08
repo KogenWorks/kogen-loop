@@ -159,6 +159,8 @@ func (t *Tools) RunClassified(ctx context.Context, name string, args map[string]
 		return t.readFile(args), nil
 	case WriteFileTool:
 		return t.writeFile(args), nil
+	case ReplaceTextTool:
+		return t.replaceText(args), nil
 	case ListFilesTool:
 		return t.listFiles(args), nil
 	case SearchTextTool:
@@ -548,34 +550,88 @@ func (t *Tools) writeFile(args map[string]any) Classified {
 	if msg != "" {
 		return badArg(args, "content", msg)
 	}
-	abs, rel, err := t.resolveWrite(path)
-	if err != nil {
-		return failed(api.ToolErrorFile, "error: "+path+": "+reason(err))
-	}
-	if slices.Contains(t.Protected, rel) {
-		return failed(api.ToolErrorProtected, "refused: "+rel+" is part of the approved acceptance baseline")
-	}
-	if strings.ContainsRune(abs, 0) {
-		return failed(api.ToolErrorFile, "error: "+path+": "+reason(errBadArg))
-	}
-	if len(t.Protected) > 0 {
-		root, err := resolvedWriteDestination(t.Root)
-		if err != nil {
-			return failed(api.ToolErrorFile, "error: "+path+": "+reason(err))
-		}
-		target, err := resolvedWriteDestination(abs)
-		if err != nil {
-			return failed(api.ToolErrorFile, "error: "+path+": "+reason(err))
-		}
-		rel = relativeTo(target, root)
-		if slices.Contains(t.Protected, rel) {
-			return failed(api.ToolErrorProtected, "refused: "+rel+" is part of the approved acceptance baseline")
-		}
+	abs, refused := t.writeDestination(path)
+	if refused != nil {
+		return *refused
 	}
 	if err := mkdirAll(filepath.Dir(abs)); err != nil {
 		return failed(api.ToolErrorFile, "error: "+path+": "+reason(err))
 	}
 	if err := writeFile(abs, content); err != nil {
+		return failed(api.ToolErrorFile, "error: "+path+": "+reason(err))
+	}
+	return Classified{Text: "ok"}
+}
+
+// writeDestination resolves path for a write and refuses a protected one before anything
+// is read or changed: the absolute path, or the refused call. write_file and replace_text
+// share it so the two cannot drift.
+func (t *Tools) writeDestination(path string) (string, *Classified) {
+	abs, rel, err := t.resolveWrite(path)
+	if err != nil {
+		c := failed(api.ToolErrorFile, "error: "+path+": "+reason(err))
+		return "", &c
+	}
+	if slices.Contains(t.Protected, rel) {
+		c := failed(api.ToolErrorProtected, "refused: "+rel+" is part of the approved acceptance baseline")
+		return "", &c
+	}
+	if strings.ContainsRune(abs, 0) {
+		c := failed(api.ToolErrorFile, "error: "+path+": "+reason(errBadArg))
+		return "", &c
+	}
+	if len(t.Protected) > 0 {
+		root, err := resolvedWriteDestination(t.Root)
+		if err != nil {
+			c := failed(api.ToolErrorFile, "error: "+path+": "+reason(err))
+			return "", &c
+		}
+		target, err := resolvedWriteDestination(abs)
+		if err != nil {
+			c := failed(api.ToolErrorFile, "error: "+path+": "+reason(err))
+			return "", &c
+		}
+		rel = relativeTo(target, root)
+		if slices.Contains(t.Protected, rel) {
+			c := failed(api.ToolErrorProtected, "refused: "+rel+" is part of the approved acceptance baseline")
+			return "", &c
+		}
+	}
+	return abs, nil
+}
+
+// replaceText replaces the single occurrence of old_text in an existing file with new_text.
+// A missing or repeated old_text, or a missing file, leaves the file untouched.
+func (t *Tools) replaceText(args map[string]any) Classified {
+	path, msg := stringArg(args, "path")
+	if msg != "" {
+		return badArg(args, "path", msg)
+	}
+	oldText, msg := stringArg(args, "old_text")
+	if msg != "" {
+		return badArg(args, "old_text", msg)
+	}
+	newText, msg := stringArg(args, "new_text")
+	if msg != "" {
+		return badArg(args, "new_text", msg)
+	}
+	abs, refused := t.writeDestination(path)
+	if refused != nil {
+		return *refused
+	}
+	data, err := os.ReadFile(abs)
+	if err != nil {
+		return failed(api.ToolErrorFile, "error: "+path+": "+reason(err))
+	}
+	content := string(data)
+	switch strings.Count(content, oldText) {
+	case 0:
+		return failed(api.ToolErrorFile, "error: "+path+": old_text not found")
+	case 1:
+	default:
+		return failed(api.ToolErrorFile, "error: "+path+": old_text is ambiguous: it occurs more than once")
+	}
+	if err := writeFile(abs, strings.Replace(content, oldText, newText, 1)); err != nil {
 		return failed(api.ToolErrorFile, "error: "+path+": "+reason(err))
 	}
 	return Classified{Text: "ok"}
