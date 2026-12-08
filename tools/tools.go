@@ -905,7 +905,11 @@ func (t *Tools) searchText(args map[string]any) Classified {
 	if err != nil {
 		return failed(api.ToolErrorGit, "error: invalid pattern: "+strings.TrimPrefix(err.Error(), "error parsing regexp: "))
 	}
-	argv := append([]string{"grep", "-z", "-n", "-I", "-E", "--untracked", "-e", "", "--"}, spec...)
+	argv := []string{"grep", "-z", "-n", "-I", "-E", "--untracked", "-e", "", "--"}
+	if literal, complete := re.LiteralPrefix(); complete && literal != "" {
+		argv = []string{"grep", "-z", "-n", "-I", "-F", "--untracked", "-e", literal, "--"}
+	}
+	argv = append(argv, spec...)
 	res, err := t.repo().Run(argv...)
 	switch {
 	case err != nil:
