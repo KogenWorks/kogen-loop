@@ -623,18 +623,47 @@ func (t *Tools) replaceText(args map[string]any) Classified {
 	if err != nil {
 		return failed(api.ToolErrorFile, "error: "+path+": "+reason(err))
 	}
+	if oldText == "" {
+		return failed(api.ToolErrorFile, "error: "+path+": old_text must not be empty")
+	}
 	content := string(data)
-	switch strings.Count(content, oldText) {
+	switch n := strings.Count(content, oldText); n {
 	case 0:
 		return failed(api.ToolErrorFile, "error: "+path+": old_text not found")
 	case 1:
 	default:
-		return failed(api.ToolErrorFile, "error: "+path+": old_text is ambiguous: it occurs more than once")
+		return failed(api.ToolErrorFile, "error: "+path+": old_text is ambiguous: "+occurrencesText(content, oldText, n))
 	}
 	if err := writeFile(abs, strings.Replace(content, oldText, newText, 1)); err != nil {
 		return failed(api.ToolErrorFile, "error: "+path+": "+reason(err))
 	}
 	return Classified{Text: "ok"}
+}
+
+// maxListedOccurrences bounds how many start lines an ambiguity refusal lists.
+const maxListedOccurrences = 5
+
+// occurrencesText states the count of non-overlapping occurrences of old in content and
+// the 1-based line on which each of the first maxListedOccurrences starts.
+func occurrencesText(content, old string, count int) string {
+	lines := make([]string, 0, maxListedOccurrences)
+	line, offset := 1, 0
+	for len(lines) < maxListedOccurrences {
+		i := strings.Index(content[offset:], old)
+		if i < 0 {
+			break
+		}
+		line += strings.Count(content[offset:offset+i], "\n")
+		lines = append(lines, strconv.Itoa(line))
+		offset += i
+		line += strings.Count(old, "\n")
+		offset += len(old)
+	}
+	text := "it occurs " + strconv.Itoa(count) + " times, starting on lines " + strings.Join(lines, ", ")
+	if count > len(lines) {
+		text += " (more occurrences exist)"
+	}
+	return text
 }
 
 // resolvedWriteDestination follows links even when the eventual destination is missing.

@@ -463,7 +463,7 @@ Where a tool checks several arguments the class follows the one the text names (
 
 ### `replace_text`
 
-`replace_text` takes the required strings `path`, `old_text` and `new_text` and replaces the single occurrence of `old_text` in an existing file, leaving the rest byte for byte; success is `ok`. It resolves the path, refuses protected paths and writes atomically exactly as `write_file` does. A missing file, an `old_text` that is not found (`error: <path>: old_text not found`) or one that occurs more than once (`error: <path>: old_text is ambiguous: ...`) is a `file_error` that leaves the file unchanged; no file or folder is created.
+`replace_text` takes the required strings `path`, `old_text` and `new_text` and replaces the single occurrence of `old_text` in an existing file, leaving the rest byte for byte; success is `ok`. It resolves the path, refuses protected paths and writes atomically exactly as `write_file` does. A missing file, an `old_text` that is not found (`error: <path>: old_text not found`), one that occurs more than once (`error: <path>: old_text is ambiguous: it occurs <N> times, starting on lines <l1>, <l2>, ...`, giving the count of non-overlapping occurrences and the 1-based line on which each of the first 5 starts, and ending with ` (more occurrences exist)` when more than 5 occur) or an empty `old_text` (`error: <path>: old_text must not be empty`) is a `file_error` that leaves the file unchanged; no file or folder is created.
 
 ### Atomic `write_file`
 
