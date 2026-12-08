@@ -651,6 +651,9 @@ func (t *Tools) replaceText(args map[string]any) Classified {
 	default:
 		return failed(api.ToolErrorFile, "error: "+path+": old_text is ambiguous: "+occurrencesText(content, oldText, n))
 	}
+	if oldText == newText {
+		return Classified{Text: "error: " + path + ": old_text and new_text are identical; nothing to change", MalformedClass: api.MalformedConflictingArguments}
+	}
 	line := 1 + strings.Count(content[:strings.Index(content, oldText)], "\n")
 	edited := strings.Replace(content, oldText, newText, 1)
 	if _, err := writeFile(abs, edited); err != nil {
