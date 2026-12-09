@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/KogenAI/kogen-loop/api"
 	"github.com/KogenAI/kogen-loop/sys"
 )
 
@@ -529,5 +530,48 @@ func TestReadFileNamesAnEmptyFile(t *testing.T) {
 		if got.Text != c.text || got.ErrorKind != "" || got.MalformedClass != "" {
 			t.Errorf("%s: got %+v, want text %q", c.args, got, c.text)
 		}
+	}
+}
+
+func TestReplaceTextMissingFileAndReadFailures(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, path, oldText, want, kind string
+	}{
+		{"missing file", "nope.txt", "alpha", "error: nope.txt does not exist", api.ToolErrorNotFound},
+		{"missing parent", "notes/todo.md", "alpha", "error: notes/todo.md does not exist", api.ToolErrorNotFound},
+		{"missing file with empty old_text", "nope.txt", "", "error: nope.txt does not exist", api.ToolErrorNotFound},
+		{"absent old_text", "doc.txt", "absent", "error: doc.txt: old_text not found", api.ToolErrorFile},
+		{"directory", "folder", "alpha", "error: folder: eisdir", api.ToolErrorFile},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root := t.TempDir()
+			write(t, root, "other.md", "alpha\n")
+			write(t, root, "doc.txt", "hello\n")
+			if err := os.Mkdir(filepath.Join(root, "folder"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			tl := newTools(root, ReplaceTextTool)
+			got, err := tl.RunClassified(context.Background(), ReplaceTextTool, map[string]any{
+				"path": c.path, "old_text": c.oldText, "new_text": "beta",
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Text != c.want || got.ErrorKind != c.kind || got.MalformedClass != "" {
+				t.Errorf("got %+v, want text %q and kind %q", got, c.want, c.kind)
+			}
+			for _, path := range []string{"nope.txt", "notes"} {
+				if _, err := os.Lstat(filepath.Join(root, path)); !os.IsNotExist(err) {
+					t.Errorf("%s: expected no entry, got %v", path, err)
+				}
+			}
+			for path, want := range map[string]string{"doc.txt": "hello\n", "other.md": "alpha\n"} {
+				data, err := os.ReadFile(filepath.Join(root, path))
+				if err != nil || string(data) != want {
+					t.Errorf("%s: content %q, error %v; want %q", path, data, err, want)
+				}
+			}
+		})
 	}
 }

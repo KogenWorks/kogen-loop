@@ -646,6 +646,9 @@ func (t *Tools) replaceText(args map[string]any) Classified {
 		return *refused
 	}
 	data, err := os.ReadFile(abs)
+	if isErrno(err, syscall.ENOENT) {
+		return failed(api.ToolErrorNotFound, "error: "+path+" does not exist")
+	}
 	if err != nil {
 		return failed(api.ToolErrorFile, "error: "+path+": "+reason(err))
 	}
