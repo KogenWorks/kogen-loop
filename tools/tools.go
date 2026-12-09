@@ -676,6 +676,10 @@ func (t *Tools) replaceText(args map[string]any) Classified {
 			line := 1 + strings.Count(normalized[:strings.Index(normalized, oldText)], "\n")
 			text += "; file uses CRLF line endings; match starting at line " + strconv.Itoa(line) + "; use \"\\r\\n\" for line breaks in old_text"
 		}
+		if trimmed := strings.Trim(oldText, " \t\n"); trimmed != "" && strings.Count(content, trimmed) == 1 {
+			line := 1 + strings.Count(content[:strings.Index(content, trimmed)], "\n")
+			text += "; old_text matches once without its leading and trailing whitespace, starting at line " + strconv.Itoa(line) + "; remove that whitespace from old_text"
+		}
 		return failed(api.ToolErrorFile, text)
 	case 1:
 	default:
