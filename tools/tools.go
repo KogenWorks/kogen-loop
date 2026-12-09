@@ -660,6 +660,9 @@ func (t *Tools) replaceText(args map[string]any) Classified {
 	if refused != nil {
 		return *refused
 	}
+	if info, err := os.Stat(abs); err == nil && info.Mode().IsRegular() && info.Size() > maxReadFileBytes {
+		return failed(api.ToolErrorFile, fmt.Sprintf("error: file too large to edit: %s is %d bytes; the limit is %d bytes", path, info.Size(), maxReadFileBytes))
+	}
 	data, err := os.ReadFile(abs)
 	if isErrno(err, syscall.ENOENT) {
 		return failed(api.ToolErrorNotFound, "error: "+path+" does not exist")
