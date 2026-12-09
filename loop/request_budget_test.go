@@ -110,7 +110,7 @@ func TestRequestBudgetBoundary(t *testing.T) {
 			_, r0, _, m0 := rbSetup(t, model)
 			base := m0(rbHistory(6, 100, 0))
 			limit := base.InputBudgetBytes
-			if limit > provider.InputBudgetBytes || limit != provider.RequestInputBytes(r0.Role) {
+			if limit > provider.DefaultInputBudgetBytes || limit != provider.RequestInputBytes(r0.Role) {
 				t.Fatalf("limit %d is not the repository ceiling or a smaller family bound", limit)
 			}
 			// One byte of filler is one byte of the rendered request.
@@ -200,8 +200,8 @@ func TestRequestBudgetBoundary(t *testing.T) {
 
 func TestRequestBudgetFailures(t *testing.T) {
 	t.Parallel()
-	// eight exchanges of about 90 KB: far over the ceiling, and too large for one summary request.
-	big := func() []any { return rbHistory(8, 90_000, 90_000) }
+	// Eight exchanges exceed the default budget and need multiple summary requests.
+	big := func() []any { return rbHistory(8, 300_000, 300_000) }
 
 	t.Run("summary requests fit, carry no tools and include the prior summary", func(t *testing.T) {
 
@@ -342,7 +342,7 @@ func TestRequestBudgetFailures(t *testing.T) {
 	t.Run("a summary that cannot be made shorter ends the attempt", func(t *testing.T) {
 
 		t.Parallel()
-		huge := strings.Repeat("s", 200_000) // above the summary cap, so one merge is tried
+		huge := strings.Repeat("s", provider.DefaultInputBudgetBytes/4+1) // above the summary cap, so one merge is tried
 		d, r, p, _ := rbSetup(t, "fixture-model", rbSummary(huge), rbSummary(huge), rbOK)
 		r.Input = big()
 		_, _, err := d.Request(context.Background(), r)
@@ -379,7 +379,7 @@ func TestRequestBudgetFailures(t *testing.T) {
 
 		t.Parallel()
 		in := rbHistory(3, 100, 100)
-		in = append(in[:3:3], rbExchange(9, provider.InputBudgetBytes)...) // older, alone over the ceiling
+		in = append(in[:3:3], rbExchange(9, provider.DefaultInputBudgetBytes)...) // older, alone over the ceiling
 		in = append(in, rbExchange(10, 100)...)
 		d, r, p, measure := rbSetup(t, "fixture-model")
 		r.Input = in

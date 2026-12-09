@@ -105,8 +105,8 @@ func TestClimbLeversRemoved(t *testing.T) {
 			t.Errorf("%s.%s must remain", c.typ, c.field)
 		}
 	}
-	if provider.InputBudgetBytes != 524288 || tools.InputBudgetBytes != 524288 {
-		t.Errorf("input budget constants %d and %d", provider.InputBudgetBytes, tools.InputBudgetBytes)
+	if provider.DefaultInputBudgetBytes != 1638400 {
+		t.Errorf("default input budget %d", provider.DefaultInputBudgetBytes)
 	}
 }
 
@@ -129,12 +129,12 @@ func markerCount(v any) int {
 	return n
 }
 
-// The fixed policy: 524288-byte window, 16384/4096 text cut, 16384/8388608 documentation
+// The policy defaults: 1638400-byte window, 16384/4096 text cut, 16384/8388608 documentation
 // limits, provider-default parallel calls and three default cache breakpoints.
 func TestClimbLeverConstants(t *testing.T) {
 	t.Parallel()
 	t.Run("window", func(t *testing.T) {
-		// A smaller documented bound of a model family is retained; the maximum is fixed.
+		// A smaller documented bound of a model family is retained.
 		small := 100000
 		if got := provider.UsableInputBytes(provider.Limits{Input: &small}); got != small {
 			t.Errorf("smaller family bound = %d, want %d", got, small)
@@ -150,26 +150,26 @@ func TestClimbLeverConstants(t *testing.T) {
 			return m, r
 		}
 		base, _ := measure("")
-		if base.InputBudgetBytes != 524288 || base.OutputReserveTokens != provider.OutputReserveTokens {
+		if base.InputBudgetBytes != 1638400 || base.OutputReserveTokens != provider.OutputReserveTokens {
 			t.Fatalf("measurement %+v", base)
 		}
 		pad := strings.Repeat("a", base.InputBudgetBytes-base.RenderedBytes)
 		at, r := measure(pad)
-		if !at.Fits || at.RenderedBytes != 524288 {
+		if !at.Fits || at.RenderedBytes != 1638400 {
 			t.Fatalf("at the ceiling: %+v", at)
 		}
 		if _, err := (loop.FailOverBudget{Client: client}).Prepare(context.Background(), r); err != nil {
-			t.Errorf("524288 bytes refused: %v", err)
+			t.Errorf("1638400 bytes refused: %v", err)
 		}
 		r.Instructions += "a"
 		over, _ := measure(r.Instructions)
-		if over.Fits || over.RenderedBytes != 524289 {
+		if over.Fits || over.RenderedBytes != 1638401 {
 			t.Fatalf("over the ceiling: %+v", over)
 		}
 		_, err := (loop.FailOverBudget{Client: client}).Prepare(context.Background(), r)
 		se, ok := sys.AsError(err)
-		if !ok || se.Reason != api.ErrContextBudget || !strings.Contains(se.Detail, "524289 bytes exceeds 524288") {
-			t.Errorf("524289 bytes: %v", err)
+		if !ok || se.Reason != api.ErrContextBudget || !strings.Contains(se.Detail, "1638401 bytes exceeds 1638400") {
+			t.Errorf("1638401 bytes: %v", err)
 		}
 	})
 

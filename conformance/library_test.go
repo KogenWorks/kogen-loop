@@ -459,7 +459,7 @@ func TestOverBudgetRefusalComesBeforeAnyRequestAndTheInputIsNeverClipped(t *test
 	rd := roundWith(t, w)
 	rd.Tools = nil
 	var hooked int
-	_, err := loop.Run(context.Background(), rd, []any{userMessage(strings.Repeat("a", provider.InputBudgetBytes+1))}, d,
+	_, err := loop.Run(context.Background(), rd, []any{userMessage(strings.Repeat("a", provider.DefaultInputBudgetBytes+1))}, d,
 		loop.Hooks{AfterResponse: func(context.Context, *provider.Response, []any) error { hooked++; return nil }})
 	se, ok := sys.AsError(err)
 	if !ok || se.Class != "loop" || se.Reason != api.ErrContextBudget {
@@ -471,7 +471,7 @@ func TestOverBudgetRefusalComesBeforeAnyRequestAndTheInputIsNeverClipped(t *test
 	// Just under the budget goes through whole.
 	rd2 := roundWith(t, w)
 	rd2.Tools = nil
-	small := strings.Repeat("a", provider.InputBudgetBytes/2)
+	small := strings.Repeat("a", provider.DefaultInputBudgetBytes/2)
 	res, err := loop.Run(context.Background(), rd2, []any{userMessage(small)}, d, loop.Hooks{})
 	if err != nil {
 		t.Fatal(err)
@@ -488,7 +488,7 @@ func TestFailOverBudgetZeroValueMeasuresTheRenderedRequest(t *testing.T) {
 	if got, err := (loop.FailOverBudget{}).Prepare(context.Background(), r); err != nil || len(got) != 1 {
 		t.Errorf("%v %v", got, err)
 	}
-	r.Input = []any{userMessage(strings.Repeat("a", provider.InputBudgetBytes))}
+	r.Input = []any{userMessage(strings.Repeat("a", provider.DefaultInputBudgetBytes))}
 	_, err := (loop.FailOverBudget{}).Prepare(context.Background(), r)
 	if se, ok := sys.AsError(err); !ok || se.Reason != "context_budget_exceeded" || se.Class != "loop" {
 		t.Errorf("%v", err)

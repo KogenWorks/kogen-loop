@@ -35,8 +35,8 @@ type Requester interface {
 }
 
 // FailOverBudget measures the complete rendered request and
-// refuses one that exceeds the role's input budget (provider.InputBudgetBytes, or a smaller
-// documented bound of the model family) with loop/context_budget_exceeded, before anything is
+// refuses one that exceeds the role's model budget, lowered by its documented
+// input/context bounds, with loop/context_budget_exceeded, before anything is
 // sent. It never clips the input. Direct applies it to what remains after condensation.
 //
 // Client, Cache and CacheID only make the measured body the body that will be sent (cache

@@ -57,8 +57,8 @@ func NewRequestBudget(limits RequestBudgetLimits, reserved int, persist func(res
 		return nil, invalidBudget("MaxRequests must not be negative")
 	case limits.MaxInputBytes < 0:
 		return nil, invalidBudget("MaxInputBytes must not be negative")
-	case limits.MaxInputBytes > InputBudgetBytes:
-		return nil, invalidBudget("MaxInputBytes must not exceed " + itoa(InputBudgetBytes))
+	case limits.MaxInputBytes > DefaultInputBudgetBytes:
+		return nil, invalidBudget("MaxInputBytes must not exceed " + itoa(DefaultInputBudgetBytes))
 	case limits.MaxOutputTokens < 0:
 		return nil, invalidBudget("MaxOutputTokens must not be negative")
 	case limits.MaxOutputTokens > OutputReserveTokens:

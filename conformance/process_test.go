@@ -379,7 +379,7 @@ func TestOverBudgetRequestIsRefusedBeforeAnyRequest(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t).signIn()
 	f := newFakeProvider(t, []exchange{{Items: []map[string]any{message("never")}}})
-	r := runCLI(t, w, f, w.task(map[string]any{"prompt": strings.Repeat("a", 600_000)}))
+	r := runCLI(t, w, f, w.task(map[string]any{"prompt": strings.Repeat("a", 1_700_000)}))
 	expectRefusal(t, r, f, "loop", "context_budget_exceeded", 1)
 	if r.first("round.ended") != nil || r.first("response") != nil {
 		t.Error("the refused request produced a response or ending")

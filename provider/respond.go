@@ -104,8 +104,9 @@ func CheckSeams(s *sys.Session) error {
 	return nil
 }
 
-// InputBudgetBytes is the inclusive ceiling of one complete next request.
-const InputBudgetBytes = 524288
+// DefaultInputBudgetBytes is the inclusive budget of a complete request when the
+// model profile does not specify its own input budget.
+const DefaultInputBudgetBytes = 1638400
 
 // OutputReserveTokens is conservative accounting, not a wire allowance.
 const OutputReserveTokens = 131072

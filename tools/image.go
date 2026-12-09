@@ -32,7 +32,6 @@ const (
 
 // Context budget of a request that carries images (the working-context measure).
 const (
-	InputBudgetBytes    = provider.InputBudgetBytes
 	OutputReserveTokens = provider.OutputReserveTokens
 )
 
@@ -348,14 +347,14 @@ type Measurement struct {
 	Fits                bool
 }
 
-// Measure sizes the complete JSON body against the global ceiling and, when a role
-// is supplied, any smaller documented family bound. Unknown families remain unknown.
+// Measure sizes the complete JSON body against the default budget or, when a role
+// is supplied, the model budget lowered by its documented input/context bounds.
 func Measure(body map[string]any, role ...provider.Role) (Measurement, error) {
 	enc, err := encodeJSON(body)
 	if err != nil {
 		return Measurement{}, err
 	}
-	limit := InputBudgetBytes
+	limit := provider.DefaultInputBudgetBytes
 	if len(role) > 0 {
 		limit = provider.RequestInputBytes(role[0])
 	}
@@ -378,7 +377,7 @@ func GuardImages(body map[string]any, owner string) error {
 	}
 	return sys.Fail("candidate", "context_budget_exceeded",
 		fmt.Sprintf("%s: measured/mandatory %d bytes; ceiling %d; reserve %d tokens. Frozen pixels retained in conversation. Use external image preparation or ordinary Refine and new exact approval.",
-			owner, m.RenderedBytes, InputBudgetBytes, OutputReserveTokens), 1)
+			owner, m.RenderedBytes, m.InputBudgetBytes, OutputReserveTokens), 1)
 }
 
 // ReadEvent is the image_read event of an image tool result, or nil for any other result:

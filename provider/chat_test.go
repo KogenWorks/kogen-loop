@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -378,11 +379,12 @@ func TestOpenCodeGoRefusesImagesBeforeAnyRequest(t *testing.T) {
 	}
 }
 
-// ExUnit: the complete selected adapter's bytes, 524287 and 524288 fit, 524289 does not.
+// The complete selected adapter's bytes fit through the inclusive model budget.
 func TestRequestBoundaryIsMeasuredOnTheCompleteBodyOfEachAdapter(t *testing.T) {
 	t.Parallel()
 	for _, role := range []Role{
-		{Provider: "chatgpt", Model: "gpt-6.1-sol", Effort: "high"}, grokRole, goRole,
+		{Provider: "chatgpt", Model: "gpt-6.1-sol", Effort: "high"},
+		{Provider: "chatgpt", Model: "fixture-model", Effort: "high"}, grokRole, goRole,
 		{Provider: "anthropic", Model: "claude-opus-5-5", Effort: "high"},
 	} {
 		t.Run(role.Provider, func(t *testing.T) {
@@ -392,10 +394,11 @@ func TestRequestBoundaryIsMeasuredOnTheCompleteBodyOfEachAdapter(t *testing.T) {
 				return Request{Role: role, Instructions: "policy Δ", Input: []any{map[string]any{"role": "user", "content": strings.Repeat("x", n)}}}
 			}
 			overhead := len(mustEncode(c.Body(mk(0))))
+			limit := RequestInputBytes(role)
 			for _, tc := range []struct {
 				size int
 				fits bool
-			}{{524287, true}, {524288, true}, {524289, false}} {
+			}{{limit - 1, true}, {limit, true}, {limit + 1, false}} {
 				req := mk(tc.size - overhead)
 				body := c.Body(req)
 				if got := len(mustEncode(body)); got != tc.size {
@@ -415,7 +418,7 @@ func TestRequestBoundaryIsMeasuredOnTheCompleteBodyOfEachAdapter(t *testing.T) {
 						t.Fatalf("%d: %v, %d requests", tc.size, se, len(f.requests()))
 					}
 				} else if se := mustErr(t, err); se.Class != "candidate" || se.Reason != "context_budget_exceeded" || se.Exit != 1 || len(f.requests()) != 0 ||
-					!strings.HasPrefix(se.Detail, "Complete next request 524289 bytes exceeds 524288; reserve 131072 tokens.") {
+					!strings.HasPrefix(se.Detail, fmt.Sprintf("Complete next request %d bytes exceeds %d; reserve 131072 tokens.", limit+1, limit)) {
 					t.Fatalf("%d: %v, %d requests", tc.size, se, len(f.requests()))
 				}
 			}

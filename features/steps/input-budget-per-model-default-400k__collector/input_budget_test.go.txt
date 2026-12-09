@@ -1,0 +1,51 @@
+package loop
+
+// Independent acceptance collector injected by Go's overlay. Kept as text so ordinary module
+// tests do not register it as product code. It prints one IBOBS line for the case in IB_CASE.
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"reflect"
+	"testing"
+)
+
+func TestInputBudgetPerModelAcceptance(t *testing.T) {
+	var c struct {
+		Model string `json:"model"`
+		Bytes int    `json:"bytes"`
+	}
+	if err := json.Unmarshal([]byte(os.Getenv("IB_CASE")), &c); err != nil {
+		t.Fatal(err)
+	}
+	// One summary answers the single summarization request; the next answer is the real one.
+	d, r, p, measure := rbSetup(t, c.Model, rbSummary("SUMMARY keeps FACT-001 to FACT-005"), rbOK)
+	const n = 6
+	base := measure(rbHistory(n, 0, 0))
+	extra := c.Bytes - base.RenderedBytes
+	if extra < n {
+		t.Fatalf("size %d is below the %d-byte base", c.Bytes, base.RenderedBytes)
+	}
+	pad := extra / n
+	r.Input = rbHistory(n, pad, extra-(n-1)*pad)
+	if got := measure(r.Input).RenderedBytes; got != c.Bytes {
+		t.Fatalf("fixture is %d bytes, want %d", got, c.Bytes)
+	}
+	condensed := 0
+	d.Condensed = func(Condensation) { condensed++ }
+	_, sent, err := d.Request(context.Background(), r)
+	obs := map[string]any{
+		"limit":     measure(r.Input).InputBudgetBytes,
+		"rendered":  c.Bytes,
+		"requests":  len(p.requests()),
+		"condensed": condensed,
+		"whole":     err == nil && reflect.DeepEqual(sent, r.Input),
+		"error":     "",
+	}
+	if err != nil {
+		obs["error"] = err.Error()
+	}
+	b, _ := json.Marshal(obs)
+	fmt.Printf("IBOBS %s\n", b)
+}

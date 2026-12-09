@@ -149,7 +149,7 @@ func TestOriginalBytesStayTypedThroughOutputCutDeletionAndCompleteJSONAccounting
 	for _, c := range []struct {
 		n    int
 		fits bool
-	}{{524_287, true}, {524_288, true}, {524_289, false}} {
+	}{{1_638_399, true}, {1_638_400, true}, {1_638_401, false}} {
 		request := map[string]any{}
 		for k, v := range empty {
 			request[k] = v
@@ -159,7 +159,7 @@ func TestOriginalBytesStayTypedThroughOutputCutDeletionAndCompleteJSONAccounting
 		if err != nil {
 			t.Fatal(err)
 		}
-		if m != (Measurement{RenderedBytes: c.n, InputBudgetBytes: 524_288, OutputReserveTokens: 131_072, Fits: c.fits}) {
+		if m != (Measurement{RenderedBytes: c.n, InputBudgetBytes: 1_638_400, OutputReserveTokens: 131_072, Fits: c.fits}) {
 			t.Errorf("measure at %d: %+v", c.n, m)
 		}
 		err = GuardImages(request, "shape")
@@ -171,7 +171,7 @@ func TestOriginalBytesStayTypedThroughOutputCutDeletionAndCompleteJSONAccounting
 			if !ok || e.Class != "candidate" || e.Reason != "context_budget_exceeded" || e.Exit != 1 {
 				t.Fatalf("guard at %d: %v", c.n, err)
 			}
-			wantDetail := "shape: measured/mandatory 524289 bytes; ceiling 524288; reserve 131072 tokens. Frozen pixels retained in conversation. Use external image preparation or ordinary Refine and new exact approval."
+			wantDetail := "shape: measured/mandatory 1638401 bytes; ceiling 1638400; reserve 131072 tokens. Frozen pixels retained in conversation. Use external image preparation or ordinary Refine and new exact approval."
 			if e.Detail != wantDetail {
 				t.Errorf("detail %q", e.Detail)
 			}
