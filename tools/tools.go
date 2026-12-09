@@ -570,6 +570,9 @@ func (t *Tools) writeFile(args map[string]any) Classified {
 	}
 	replaced, err := writeFile(abs, content)
 	if err != nil {
+		if isErrno(err, syscall.EISDIR) {
+			return failed(api.ToolErrorIsFolder, "error: "+path+" is a folder; choose a file path inside it")
+		}
 		return failed(api.ToolErrorFile, "error: "+path+": "+reason(err))
 	}
 	verb := "created"
