@@ -431,6 +431,9 @@ func (t *Tools) readFile(args map[string]any) Classified {
 	if msg != "" {
 		return badArg(args, "path", msg)
 	}
+	if path == "" {
+		return Classified{Text: "error: path is empty; give the path of a file to read", MalformedClass: api.MalformedMissingArgument}
+	}
 	start, hasStart, bad := lineArg(args, "start_line")
 	if bad != nil {
 		return *bad
