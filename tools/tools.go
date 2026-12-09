@@ -467,11 +467,17 @@ func (t *Tools) readFile(args map[string]any) Classified {
 		return Classified{Text: EmptyFileText}
 	case err == nil:
 		text := string(data)
-		if lines := lineCount(text); hasStart && from > lines {
+		lines := lineCount(text)
+		if hasStart && from > lines {
 			return Classified{Text: "(start_line " + strconv.FormatInt(from, 10) + " is past the end of " + path +
 				"; line count: " + strconv.FormatInt(lines, 10) + ")"}
 		}
-		return Classified{Text: numbered(text, args["start_line"], args["end_line"])}
+		result := numbered(text, args["start_line"], args["end_line"])
+		if hasEnd && end > lines {
+			result += "\n(end_line " + strconv.FormatInt(end, 10) + " is past the end of " + path +
+				"; line count: " + strconv.FormatInt(lines, 10) + ")"
+		}
+		return Classified{Text: result}
 	case refusal(path, err) != "":
 		return failed(api.ToolErrorOutsideRoot, refusal(path, err))
 	case isErrno(err, syscall.ENOENT):

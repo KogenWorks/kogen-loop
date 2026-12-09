@@ -499,7 +499,7 @@ func TestReadFileLineRangeFeedback(t *testing.T) {
 		{`{"path":"missing.txt","start_line":3,"end_line":1}`, "error: end_line 1 is before start_line 3", "", "conflicting_arguments"},
 		{`{"path":"missing.txt","start_line":2}`, "error: missing.txt does not exist", "not_found", ""},
 		{`{"path":"a.txt","start_line":2,"end_line":2}`, "2\ttwo", "", ""},
-		{`{"path":"a.txt","start_line":2,"end_line":99}`, "2\ttwo\n3\tthree", "", ""},
+		{`{"path":"a.txt","start_line":2,"end_line":99}`, "2\ttwo\n3\tthree\n(end_line 99 is past the end of a.txt; line count: 3)", "", ""},
 		{`{"path":"a.txt","start_line":-3}`, "error: start_line must be at least 1, got -3", "", "wrong_argument_type"},
 	} {
 		got, err := tl.CallClassified(context.Background(), Call{Name: ReadFileTool, Arguments: c.args})

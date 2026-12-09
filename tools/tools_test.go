@@ -47,6 +47,7 @@ var supersededByMissingPath = map[string]string{
 // supersededByLineRange holds the results the golden file records for line ranges that
 // read_file now reports instead of reading something else or nothing, including an empty path.
 var supersededByLineRange = map[string]string{
+	`read_file {"path":"a.txt","end_line":123456789012345678901234567890}`: "1\tone\n2\ttwo\n3\tthree\n(end_line 9223372036854775807 is past the end of a.txt; line count: 3)",
 	`read_file {"path":""}`:                                                   "error: path is empty; give the path of a file to read",
 	`read_file {"path":"a.txt","start_line":3,"end_line":1}`:                  "error: end_line 1 is before start_line 3",
 	`read_file {"path":"a.txt","start_line":"2"}`:                             "error: argument start_line must be an integer",
