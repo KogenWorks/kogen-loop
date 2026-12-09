@@ -438,6 +438,12 @@ func (t *Tools) readFile(args map[string]any) Classified {
 	if bad != nil {
 		return *bad
 	}
+	if hasStart && start < 1 {
+		return Classified{
+			Text:           "error: start_line must be at least 1, got " + strconv.FormatInt(start, 10),
+			MalformedClass: api.MalformedWrongArgumentType,
+		}
+	}
 	end, hasEnd, bad := lineArg(args, "end_line")
 	if bad != nil {
 		return *bad

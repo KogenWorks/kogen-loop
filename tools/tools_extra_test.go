@@ -472,7 +472,7 @@ func TestReadFileLineRangeFeedback(t *testing.T) {
 		{`{"path":"a.txt","start_line":4}`, "(start_line 4 is past the end of a.txt; line count: 3)", "", ""},
 		{`{"path":"a.txt","start_line":3}`, "3\tthree", "", ""},
 		{`{"path":"e.txt","start_line":1}`, "(empty file)", "", ""},
-		{`{"path":"e.txt","start_line":0}`, "(empty file)", "", ""},
+		{`{"path":"e.txt","start_line":0}`, "error: start_line must be at least 1, got 0", "", "wrong_argument_type"},
 		{`{"path":"e.txt"}`, "(empty file)", "", ""},
 		{`{"path":"e.txt","end_line":5}`, "(empty file)", "", ""},
 		{`{"path":"a.txt","start_line":"2"}`, "error: argument start_line must be an integer", "", "wrong_argument_type"},
@@ -490,13 +490,17 @@ func TestReadFileLineRangeFeedback(t *testing.T) {
 		{`{"path":3,"start_line":1e999}`, "error: argument path must be a string", "", "wrong_argument_type"},
 		{`{"path":"a.txt","start_line":3,"end_line":1}`, "error: end_line 1 is before start_line 3", "", "conflicting_arguments"},
 		{`{"path":"a.txt","end_line":0}`, "error: end_line 0 is before start_line 1", "", "conflicting_arguments"},
-		{`{"path":"a.txt","start_line":-4,"end_line":-5}`, "error: end_line -5 is before start_line 1", "", "conflicting_arguments"},
+		{`{"path":"a.txt","start_line":-4,"end_line":-5}`, "error: start_line must be at least 1, got -4", "", "wrong_argument_type"},
+		{`{"path":"a.txt","start_line":0}`, "error: start_line must be at least 1, got 0", "", "wrong_argument_type"},
+		{`{"path":"a.txt","start_line":-5,"end_line":2}`, "error: start_line must be at least 1, got -5", "", "wrong_argument_type"},
+		{`{"path":"missing.txt","start_line":0}`, "error: start_line must be at least 1, got 0", "", "wrong_argument_type"},
+		{`{"path":"a.txt","start_line":1,"end_line":2}`, "1\tone\n2\ttwo", "", ""},
 		{`{"path":"a.txt","start_line":99999999999999999999,"end_line":5}`, "error: end_line 5 is before start_line 9223372036854775807", "", "conflicting_arguments"},
 		{`{"path":"missing.txt","start_line":3,"end_line":1}`, "error: end_line 1 is before start_line 3", "", "conflicting_arguments"},
 		{`{"path":"missing.txt","start_line":2}`, "error: missing.txt does not exist", "not_found", ""},
 		{`{"path":"a.txt","start_line":2,"end_line":2}`, "2\ttwo", "", ""},
 		{`{"path":"a.txt","start_line":2,"end_line":99}`, "2\ttwo\n3\tthree", "", ""},
-		{`{"path":"a.txt","start_line":-3}`, "1\tone\n2\ttwo\n3\tthree", "", ""},
+		{`{"path":"a.txt","start_line":-3}`, "error: start_line must be at least 1, got -3", "", "wrong_argument_type"},
 	} {
 		got, err := tl.CallClassified(context.Background(), Call{Name: ReadFileTool, Arguments: c.args})
 		if err != nil {
