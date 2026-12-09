@@ -1061,11 +1061,20 @@ func (t *Tools) searchText(args map[string]any) Classified {
 		if text := trimTrailing(renderMatches(res.Stdout, re)); text != "" {
 			return Classified{Text: text}
 		}
-		return Classified{Text: "(no matches)"}
+		return Classified{Text: noMatches(pattern, args)}
 	case res.Status == 1:
-		return Classified{Text: "(no matches)"}
+		return Classified{Text: noMatches(pattern, args)}
 	}
 	return failed(api.ToolErrorGit, gitFailure(res))
+}
+
+// noMatches answers a search that found nothing, naming the pattern and, when the call gave a
+// non-empty path, the path, both exactly as supplied.
+func noMatches(pattern string, args map[string]any) string {
+	if path, _ := args["path"].(string); path != "" {
+		return "(no matches for " + pattern + " under " + path + ")"
+	}
+	return "(no matches for " + pattern + ")"
 }
 
 type shellJob struct {

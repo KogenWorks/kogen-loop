@@ -193,8 +193,8 @@ func TestListAndSearchRefuseAMissingPath(t *testing.T) {
 		{SearchTextTool, map[string]any{"pattern": "needle", "path": "missing/sub"}, "error: missing/sub does not exist", api.ToolErrorNotFound},
 		{ListFilesTool, map[string]any{"path": "emptydir"}, "(no files under emptydir)", ""},
 		{ListFilesTool, map[string]any{"path": "emptydir/"}, "(no files under emptydir/)", ""},
-		{SearchTextTool, map[string]any{"pattern": "absent", "path": "kept.txt"}, "(no matches)", ""},
-		{SearchTextTool, map[string]any{"pattern": "absent", "path": "emptydir"}, "(no matches)", ""},
+		{SearchTextTool, map[string]any{"pattern": "absent", "path": "kept.txt"}, "(no matches for absent under kept.txt)", ""},
+		{SearchTextTool, map[string]any{"pattern": "absent", "path": "emptydir"}, "(no matches for absent under emptydir)", ""},
 	} {
 		got, err := tools.RunClassified(context.Background(), c.name, c.args)
 		if err != nil {

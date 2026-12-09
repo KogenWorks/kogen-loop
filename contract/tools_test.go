@@ -133,7 +133,7 @@ func TestToolsListAndSearchThroughGit(t *testing.T) {
 	if got := run(t, tl, tools.SearchTextTool, map[string]any{"pattern": "needle"}); got != "a.txt:1:needle\nnew.txt:1:needle again" {
 		t.Errorf("search_text: %q", got)
 	}
-	if got := run(t, tl, tools.SearchTextTool, map[string]any{"pattern": "absent"}); got != "(no matches)" {
+	if got := run(t, tl, tools.SearchTextTool, map[string]any{"pattern": "absent"}); got != "(no matches for absent)" {
 		t.Errorf("search_text without a match: %q", got)
 	}
 }
