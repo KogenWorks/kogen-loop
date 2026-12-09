@@ -670,6 +670,9 @@ func (t *Tools) replaceText(args map[string]any) Classified {
 	if err != nil {
 		return failed(api.ToolErrorFile, "error: "+path+": "+reason(err))
 	}
+	if slices.Contains(data, 0) || !utf8.Valid(data) {
+		return failed(api.ToolErrorFile, "error: "+path+": binary file (contains a NUL byte or is not valid UTF-8); not edited")
+	}
 	content := string(data)
 	switch n := strings.Count(content, oldText); n {
 	case 0:
