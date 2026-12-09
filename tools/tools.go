@@ -589,6 +589,10 @@ func (t *Tools) writeFile(args map[string]any) Classified {
 // is read or changed: the absolute path, or the refused call. write_file and replace_text
 // share it so the two cannot drift.
 func (t *Tools) writeDestination(path string) (string, *Classified) {
+	if path == "" {
+		c := failed(api.ToolErrorFile, "error: path is empty; give the file to write")
+		return "", &c
+	}
 	abs, rel, err := t.resolveWrite(path)
 	if err != nil {
 		c := failed(api.ToolErrorFile, "error: "+path+": "+reason(err))

@@ -111,7 +111,7 @@ func TestToolsMatchTheElixirResults(t *testing.T) {
 					case `{"path":"dir","content":"x"}`:
 						wantText = "error: dir is a folder; choose a file path inside it"
 					case `{"path":"","content":"x"}`:
-						wantText = "error:  is a folder; choose a file path inside it"
+						wantText = "error: path is empty; give the file to write"
 					case `{"path":"a.txt/..","content":"x"}`:
 						wantText = "error: a.txt/.. is a folder; choose a file path inside it"
 					}
