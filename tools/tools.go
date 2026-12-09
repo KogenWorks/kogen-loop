@@ -653,6 +653,9 @@ func (t *Tools) replaceText(args map[string]any) Classified {
 	if msg != "" {
 		return badArg(args, "new_text", msg)
 	}
+	if oldText == "" {
+		return failed(api.ToolErrorFile, "error: "+path+": old_text must not be empty")
+	}
 	abs, refused := t.writeDestination(path)
 	if refused != nil {
 		return *refused
@@ -663,9 +666,6 @@ func (t *Tools) replaceText(args map[string]any) Classified {
 	}
 	if err != nil {
 		return failed(api.ToolErrorFile, "error: "+path+": "+reason(err))
-	}
-	if oldText == "" {
-		return failed(api.ToolErrorFile, "error: "+path+": old_text must not be empty")
 	}
 	content := string(data)
 	switch n := strings.Count(content, oldText); n {

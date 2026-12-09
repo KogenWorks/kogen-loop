@@ -544,7 +544,6 @@ func TestReplaceTextMissingFileAndReadFailures(t *testing.T) {
 	}{
 		{"missing file", "nope.txt", "alpha", "error: nope.txt does not exist", api.ToolErrorNotFound},
 		{"missing parent", "notes/todo.md", "alpha", "error: notes/todo.md does not exist", api.ToolErrorNotFound},
-		{"missing file with empty old_text", "nope.txt", "", "error: nope.txt does not exist", api.ToolErrorNotFound},
 		{"absent old_text", "doc.txt", "absent", "error: doc.txt: old_text not found", api.ToolErrorFile},
 		{"directory", "folder", "alpha", "error: folder: eisdir", api.ToolErrorFile},
 	} {
