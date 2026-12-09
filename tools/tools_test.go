@@ -186,7 +186,8 @@ func TestListAndSearchRefuseAMissingPath(t *testing.T) {
 		{ListFilesTool, map[string]any{"path": "missing/sub"}, "error: missing/sub does not exist", api.ToolErrorNotFound},
 		{SearchTextTool, map[string]any{"pattern": "needle", "path": "nosuchdir"}, "error: nosuchdir does not exist", api.ToolErrorNotFound},
 		{SearchTextTool, map[string]any{"pattern": "needle", "path": "missing/sub"}, "error: missing/sub does not exist", api.ToolErrorNotFound},
-		{ListFilesTool, map[string]any{"path": "emptydir"}, "(no files)", ""},
+		{ListFilesTool, map[string]any{"path": "emptydir"}, "(no files under emptydir)", ""},
+		{ListFilesTool, map[string]any{"path": "emptydir/"}, "(no files under emptydir/)", ""},
 		{SearchTextTool, map[string]any{"pattern": "absent", "path": "kept.txt"}, "(no matches)", ""},
 		{SearchTextTool, map[string]any{"pattern": "absent", "path": "emptydir"}, "(no matches)", ""},
 	} {
@@ -196,6 +197,26 @@ func TestListAndSearchRefuseAMissingPath(t *testing.T) {
 		}
 		if got.Text != c.want || got.ErrorKind != c.kind {
 			t.Errorf("%s %v: got %q kind %q, want %q kind %q", c.name, c.args, got.Text, got.ErrorKind, c.want, c.kind)
+		}
+	}
+}
+
+func TestListFilesEmptyRepository(t *testing.T) {
+	t.Parallel()
+	_, root := newRepo(t)
+	if err := os.Mkdir(filepath.Join(root, "emptydir"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	tools := newTools(root, ListFilesTool)
+	for _, args := range []map[string]any{
+		{}, {"path": ""}, {"path": "."}, {"path": root}, {"path": "emptydir/.."},
+	} {
+		got, err := tools.RunClassified(context.Background(), ListFilesTool, args)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Text != "(no files)" || got.ErrorKind != "" {
+			t.Errorf("%v: got %q kind %q", args, got.Text, got.ErrorKind)
 		}
 	}
 }

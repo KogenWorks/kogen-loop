@@ -1001,6 +1001,9 @@ func (t *Tools) listFiles(args map[string]any) Classified {
 	case res.Status != 0:
 		return failed(api.ToolErrorGit, gitFailure(res))
 	case res.Stdout == "":
+		if len(spec) != 0 {
+			return Classified{Text: "(no files under " + args["path"].(string) + ")"}
+		}
 		return Classified{Text: "(no files)"}
 	}
 	names := strings.Split(strings.TrimSuffix(res.Stdout, "\x00"), "\x00")

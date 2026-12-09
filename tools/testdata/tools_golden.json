@@ -188,7 +188,7 @@
 {"arguments":"{\"path\":\"<ROOT>/dir\"}","name":"list_files","result":"dir/Dash-file.txt\ndir/deep/x.txt\ndir/sub.txt\ndir/é.txt"},
 {"arguments":"{\"path\":\"/tmp\"}","name":"list_files","result":"error: fatal: /tmp: '/tmp' is outside repository at '<ROOT>'"},
 {"arguments":"{\"path\":5}","name":"list_files","result":"error: argument path must be a string"},
-{"arguments":"{\"path\":\"build\"}","name":"list_files","result":"(no files)"},
+{"arguments":"{\"path\":\"build\"}","name":"list_files","result":"(no files under build)"},
 {"arguments":"{\"path\":\"dir/../src\"}","name":"list_files","result":"src/main.go"},
 {"arguments":"{\"path\":\"new\"}","name":"list_files","result":"new/deep/f.txt"},
 {"arguments":"not json","name":"list_files","result":"error: malformed arguments; expected a JSON object"},
