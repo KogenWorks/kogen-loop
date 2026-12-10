@@ -604,6 +604,9 @@ func (s *Session) persist(input []any, pending *terminalRef) error {
 	if err := enc.Encode(t); err != nil {
 		return fmt.Errorf("session transcript: %w", err)
 	}
+	if buf.Len() > transcriptLimit {
+		return fmt.Errorf("session transcript is %d bytes, more than the limit of %d bytes", buf.Len(), transcriptLimit)
+	}
 	return writeAtomic(s.cfg.Dir, transcriptName, buf.Bytes())
 }
 

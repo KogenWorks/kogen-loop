@@ -1,0 +1,68 @@
+package loop
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// TestKeepPersistedAcceptance saves a small checkpoint, then one transcript whose encoded size is
+// the resume limit plus KPS_DELTA bytes, and writes what it observed as JSON to KPS_OUT.
+func TestKeepPersistedAcceptance(t *testing.T) {
+	out := os.Getenv("KPS_OUT")
+	var delta int64
+	if err := json.Unmarshal([]byte(os.Getenv("KPS_DELTA")), &delta); out == "" || err != nil {
+		t.Fatalf("KPS_OUT %q and KPS_DELTA %q are required", out, os.Getenv("KPS_DELTA"))
+	}
+	dir := t.TempDir()
+	cfg := SessionConfig{Root: t.TempDir(), Dir: dir, Role: parallelRole, Enabled: []string{"read_file"}}
+	s, err := NewSession(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, transcriptName)
+	small := []any{map[string]any{"role": "user", "content": "start"}}
+	if err := s.persist(small, nil); err != nil {
+		t.Fatal(err)
+	}
+	checkpoint, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The encoded size grows by one byte per padding character, so this lands on limit+delta exactly.
+	pad := int64(len("start")) + int64(transcriptLimit) + delta - int64(len(checkpoint))
+	big := []any{map[string]any{"role": "user", "content": strings.Repeat("a", int(pad))}}
+	saveErr := s.persist(big, nil)
+	res := map[string]any{"limit": int64(transcriptLimit), "target_size": int64(transcriptLimit) + delta}
+	if saveErr != nil {
+		res["error"] = saveErr.Error()
+	}
+	after, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res["file_size"] = len(after)
+	res["checkpoint_size"] = len(checkpoint)
+	res["file_is_checkpoint"] = bytes.Equal(after, checkpoint)
+	names := []string{}
+	entries, _ := os.ReadDir(dir)
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	res["directory"] = names
+	r, rerr := ResumeSession(cfg)
+	res["resumed"] = rerr == nil && r != nil && r.ID() == s.ID()
+	if rerr != nil {
+		res["resume_error"] = rerr.Error()
+	}
+	data, err := json.Marshal(res)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(out, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
