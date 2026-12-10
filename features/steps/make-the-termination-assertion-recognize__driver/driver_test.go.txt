@@ -1,0 +1,136 @@
+package sys
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+)
+
+// terminateHook is called first by the patched Terminate: when set, it replaces Terminate.
+var terminateHook func(groups []int)
+
+var mtarPrctl = map[string]uintptr{"amd64": 157, "arm64": 167, "386": 172, "arm": 172, "riscv64": 167, "loong64": 167, "ppc64le": 171, "s390x": 172}
+
+// MTAR_MODE selects what the replacement Terminate leaves behind. The test process becomes a
+// child subreaper so a member killed after its leader stays an unreaped zombie of the group.
+func init() {
+	mode := os.Getenv("MTAR_MODE")
+	if mode == "" {
+		return
+	}
+	if n, ok := mtarPrctl[runtime.GOARCH]; ok {
+		syscall.RawSyscall(n, 36, 1, 0) // PR_SET_CHILD_SUBREAPER
+	}
+	terminateHook = func(groups []int) {
+		for _, g := range groups {
+			mtarLeave(mode, g)
+		}
+	}
+}
+
+type mtarMember struct {
+	pid   int
+	state string
+}
+
+func mtarFail(format string, args ...any) {
+	fmt.Fprintf(os.Stderr, "MTAR-HOOK-ERROR: "+format+"\n", args...)
+	os.Exit(3)
+}
+
+// mtarMembers lists the processes of group pgid that /proc shows.
+func mtarMembers(pgid int) []mtarMember {
+	entries, err := os.ReadDir("/proc")
+	if err != nil {
+		mtarFail("read /proc: %v", err)
+	}
+	var out []mtarMember
+	for _, e := range entries {
+		pid, err := strconv.Atoi(e.Name())
+		if err != nil {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join("/proc", e.Name(), "stat"))
+		if err != nil {
+			continue
+		}
+		s := string(b)
+		f := strings.Fields(s[strings.LastIndex(s, ")")+1:])
+		if len(f) < 3 {
+			continue
+		}
+		if g, err := strconv.Atoi(f[2]); err == nil && g == pgid {
+			out = append(out, mtarMember{pid, f[0]})
+		}
+	}
+	return out
+}
+
+func mtarWait(what string, done func() bool) {
+	deadline := time.Now().Add(10 * time.Second)
+	for !done() {
+		if !time.Now().Before(deadline) {
+			mtarFail("timed out waiting for %s", what)
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
+// mtarEnded reports whether the process pid is gone or a zombie, reading only its own stat file.
+func mtarEnded(pid int) bool {
+	b, err := os.ReadFile(filepath.Join("/proc", strconv.Itoa(pid), "stat"))
+	if err != nil {
+		return true
+	}
+	s := string(b)
+	f := strings.Fields(s[strings.LastIndex(s, ")")+1:])
+	return len(f) > 0 && f[0] == "Z"
+}
+
+// mtarLeave runs inside the timed Terminate call, so it scans /proc once and then reads only the
+// stat files of the members it ended.
+func mtarLeave(mode string, g int) {
+	if path := os.Getenv("MTAR_GROUPS"); path != "" {
+		f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+		if err != nil {
+			mtarFail("record group: %v", err)
+		}
+		fmt.Fprintln(f, g)
+		f.Close()
+	}
+	var members, others []int
+	for _, m := range mtarMembers(g) {
+		members = append(members, m.pid)
+		if m.pid != g {
+			others = append(others, m.pid)
+		}
+	}
+	switch mode {
+	case "zombies":
+		// Every member ends and stays an unreaped zombie of the group.
+		syscall.Kill(-g, syscall.SIGKILL)
+		mtarWait("every member to end", func() bool {
+			for _, pid := range members {
+				if !mtarEnded(pid) {
+					return false
+				}
+			}
+			return true
+		})
+	case "mixed":
+		// The leader and one member end; the other member keeps sleeping.
+		if len(others) < 2 {
+			mtarFail("want two members besides the leader, have %v", others)
+		}
+		syscall.Kill(g, syscall.SIGKILL)
+		syscall.Kill(others[0], syscall.SIGKILL)
+		mtarWait("one member to end", func() bool { return mtarEnded(others[0]) })
+	default:
+		mtarFail("unknown MTAR_MODE %q", mode)
+	}
+}
