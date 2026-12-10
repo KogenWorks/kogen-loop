@@ -379,7 +379,7 @@ func TestOpenCodeGoRefusesImagesBeforeAnyRequest(t *testing.T) {
 	}
 }
 
-// The complete selected adapter's bytes fit through the inclusive model budget.
+// The complete selected adapter's bytes are refused only past its documented context.
 func TestRequestBoundaryIsMeasuredOnTheCompleteBodyOfEachAdapter(t *testing.T) {
 	t.Parallel()
 	for _, role := range []Role{
@@ -390,19 +390,25 @@ func TestRequestBoundaryIsMeasuredOnTheCompleteBodyOfEachAdapter(t *testing.T) {
 		t.Run(role.Provider, func(t *testing.T) {
 			t.Parallel()
 			c := &Client{}
+			cacheID := NewCacheID()
 			mk := func(n int) Request {
-				return Request{Role: role, Instructions: "policy Δ", Input: []any{map[string]any{"role": "user", "content": strings.Repeat("x", n)}}}
+				return Request{Role: role, CacheID: cacheID, Instructions: "policy Δ", Input: []any{map[string]any{"role": "user", "content": strings.Repeat("x", n)}}}
 			}
 			overhead := len(mustEncode(c.Body(mk(0))))
-			limit := RequestInputBytes(role)
-			for _, tc := range []struct {
-				size int
-				fits bool
-			}{{limit - 1, true}, {limit, true}, {limit + 1, false}} {
-				req := mk(tc.size - overhead)
+			target := RequestInputBytes(role)
+			sizes := []int{target - 1, target, target + 1}
+			var contextSize *int
+			if p := ResolveProfile(role); p != nil {
+				contextSize = p.Limits.Context
+			}
+			if contextSize != nil {
+				sizes = append(sizes, *contextSize-1, *contextSize, *contextSize+1)
+			}
+			for _, size := range sizes {
+				req := mk(size - overhead)
 				body := c.Body(req)
-				if got := len(mustEncode(body)); got != tc.size {
-					t.Fatalf("rendered %d bytes, want %d", got, tc.size)
+				if got := len(mustEncode(body)); got != size {
+					t.Fatalf("rendered %d bytes, want %d", got, size)
 				}
 				e, f := keyEnv(t, role.Provider)
 				if role.Provider == "chatgpt" {
@@ -412,14 +418,17 @@ func TestRequestBoundaryIsMeasuredOnTheCompleteBodyOfEachAdapter(t *testing.T) {
 					e.saveCreds("supergrok", e.supergrokCreds())
 				}
 				_, err := e.c.Respond(context.Background(), e.s, req, nil)
-				if tc.fits {
-					// the fake answers 400, which is a refusal after the request went out
+				if contextSize == nil || size <= *contextSize {
+					// The fake answers 400 after receiving the complete request.
 					if se := mustErr(t, err); se.Reason == "context_budget_exceeded" || len(f.requests()) != 1 {
-						t.Fatalf("%d: %v, %d requests", tc.size, se, len(f.requests()))
+						t.Fatalf("%d: %v, %d requests", size, se, len(f.requests()))
+					}
+					if string(mustEncode(f.requests()[0].JSON)) != string(mustEncode(body)) || len(f.requests()[0].Body) != size {
+						t.Fatalf("%d: request changed on the wire", size)
 					}
 				} else if se := mustErr(t, err); se.Class != "candidate" || se.Reason != "context_budget_exceeded" || se.Exit != 1 || len(f.requests()) != 0 ||
-					!strings.HasPrefix(se.Detail, fmt.Sprintf("Complete next request %d bytes exceeds %d; reserve 131072 tokens.", limit+1, limit)) {
-					t.Fatalf("%d: %v, %d requests", tc.size, se, len(f.requests()))
+					!strings.HasPrefix(se.Detail, fmt.Sprintf("Complete next request %d bytes exceeds model context %d.", size, *contextSize)) {
+					t.Fatalf("%d: %v, %d requests", size, se, len(f.requests()))
 				}
 			}
 		})

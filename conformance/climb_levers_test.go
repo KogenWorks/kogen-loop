@@ -13,10 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/KogenAI/kogen-loop/api"
 	"github.com/KogenAI/kogen-loop/loop"
 	"github.com/KogenAI/kogen-loop/provider"
-	"github.com/KogenAI/kogen-loop/sys"
 	"github.com/KogenAI/kogen-loop/tools"
 )
 
@@ -129,12 +127,12 @@ func markerCount(v any) int {
 	return n
 }
 
-// The policy defaults: 1638400-byte window, 16384/4096 text cut, 16384/8388608 documentation
+// The policy defaults: 1638400-byte target, 16384/4096 text cut, 16384/8388608 documentation
 // limits, provider-default parallel calls and three default cache breakpoints.
 func TestClimbLeverConstants(t *testing.T) {
 	t.Parallel()
 	t.Run("window", func(t *testing.T) {
-		// A smaller documented bound of a model family is retained.
+		// A smaller documented bound of a model family is retained as a target.
 		small := 100000
 		if got := provider.UsableInputBytes(provider.Limits{Input: &small}); got != small {
 			t.Errorf("smaller family bound = %d, want %d", got, small)
@@ -156,7 +154,7 @@ func TestClimbLeverConstants(t *testing.T) {
 		pad := strings.Repeat("a", base.InputBudgetBytes-base.RenderedBytes)
 		at, r := measure(pad)
 		if !at.Fits || at.RenderedBytes != 1638400 {
-			t.Fatalf("at the ceiling: %+v", at)
+			t.Fatalf("at the target: %+v", at)
 		}
 		if _, err := (loop.FailOverBudget{Client: client}).Prepare(context.Background(), r); err != nil {
 			t.Errorf("1638400 bytes refused: %v", err)
@@ -164,12 +162,11 @@ func TestClimbLeverConstants(t *testing.T) {
 		r.Instructions += "a"
 		over, _ := measure(r.Instructions)
 		if over.Fits || over.RenderedBytes != 1638401 {
-			t.Fatalf("over the ceiling: %+v", over)
+			t.Fatalf("over the target: %+v", over)
 		}
-		_, err := (loop.FailOverBudget{Client: client}).Prepare(context.Background(), r)
-		se, ok := sys.AsError(err)
-		if !ok || se.Reason != api.ErrContextBudget || !strings.Contains(se.Detail, "1638401 bytes exceeds 1638400") {
-			t.Errorf("1638401 bytes: %v", err)
+		got, err := (loop.FailOverBudget{Client: client}).Prepare(context.Background(), r)
+		if err != nil || !reflect.DeepEqual(got, r.Input) {
+			t.Errorf("undocumented context must accept over-target input unchanged: %v", err)
 		}
 	})
 

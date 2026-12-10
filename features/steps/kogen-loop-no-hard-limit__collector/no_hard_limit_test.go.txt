@@ -1,0 +1,55 @@
+package loop
+
+// Independent acceptance collector injected by Go's overlay. Kept as text so ordinary module
+// tests do not register it as product code. It prints one NHLOBS line per size in NHL_CASE.
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+func TestNoHardLimitAcceptance(t *testing.T) {
+	var c struct {
+		Model string `json:"model"`
+		Sizes []int  `json:"sizes"`
+	}
+	if err := json.Unmarshal([]byte(os.Getenv("NHL_CASE")), &c); err != nil {
+		t.Fatal(err)
+	}
+	for _, size := range c.Sizes {
+		d, r, p, measure := rbSetup(t, c.Model, rbOK)
+		// One padded user message: there is no older exchange to condense.
+		conversation := func(pad int) []any {
+			return []any{map[string]any{"role": "user", "content": "TASK: keep every fact " + strings.Repeat("x", pad)}}
+		}
+		base := measure(conversation(0))
+		if size < base.RenderedBytes {
+			t.Fatalf("size %d is below the %d-byte base", size, base.RenderedBytes)
+		}
+		r.Input = conversation(size - base.RenderedBytes)
+		got := measure(r.Input)
+		if got.RenderedBytes != size {
+			t.Fatalf("fixture is %d bytes, want %d", got.RenderedBytes, size)
+		}
+		condensed := 0
+		d.Condensed = func(Condensation) { condensed++ }
+		_, sent, err := d.Request(context.Background(), r)
+		obs := map[string]any{
+			"target":    got.InputBudgetBytes,
+			"rendered":  size,
+			"requests":  len(p.requests()),
+			"condensed": condensed,
+			"whole":     err == nil && reflect.DeepEqual(sent, r.Input),
+			"error":     "",
+		}
+		if err != nil {
+			obs["error"] = err.Error()
+		}
+		b, _ := json.Marshal(obs)
+		fmt.Printf("NHLOBS %s\n", b)
+	}
+}
