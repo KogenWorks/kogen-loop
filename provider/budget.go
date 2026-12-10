@@ -98,7 +98,7 @@ func (b *RequestBudget) reserve(now time.Time, bodyBytes int) error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if !b.limits.Deadline.IsZero() && !now.Before(b.limits.Deadline) {
-		return providerFail("request_budget_deadline", "the stage request budget deadline has passed; nothing was sent")
+		return providerFail("request_budget_deadline", "the stage request budget deadline "+b.limits.Deadline.Format(time.RFC3339Nano)+" has passed; nothing was sent")
 	}
 	if b.limits.MaxInputBytes > 0 && bodyBytes > b.limits.MaxInputBytes {
 		return providerFail("request_budget_input_limit", "the encoded request body is "+itoa(int64(bodyBytes))+

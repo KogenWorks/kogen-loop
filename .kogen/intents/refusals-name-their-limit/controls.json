@@ -1,0 +1,51 @@
+{
+  "correct": {
+    "files": {
+      "provider/budget.go": {
+        "patch": "--- a/provider/budget.go\n+++ b/provider/budget.go\n@@ -98,7 +98,7 @@\n \tb.mu.Lock()\n \tdefer b.mu.Unlock()\n \tif !b.limits.Deadline.IsZero() && !now.Before(b.limits.Deadline) {\n-\t\treturn providerFail(\"request_budget_deadline\", \"the stage request budget deadline has passed; nothing was sent\")\n+\t\treturn providerFail(\"request_budget_deadline\", \"the stage request budget deadline \"+b.limits.Deadline.Format(time.RFC3339)+\" has passed; nothing was sent\")\n \t}\n \tif b.limits.MaxInputBytes > 0 && bodyBytes > b.limits.MaxInputBytes {\n \t\treturn providerFail(\"request_budget_input_limit\", \"the encoded request body is \"+itoa(int64(bodyBytes))+\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "deadline lacks value",
+      "scenario": "kogen-loop refuses a request because it reached a configured limit. Outcome: the refusal names the specific limit and its configured value; refusals that omit either are rejected. Reject an implementation that gives only a generic refusal without identifying the limiting value.",
+      "step": "Then refusals-name-their-limit: each refusal identifies its limit and configured value without dispatch",
+      "files": {
+        "provider/budget.go": {
+          "patch": "--- a/provider/budget.go\n+++ b/provider/budget.go\n@@ -98,7 +98,7 @@\n \tb.mu.Lock()\n \tdefer b.mu.Unlock()\n \tif !b.limits.Deadline.IsZero() && !now.Before(b.limits.Deadline) {\n-\t\treturn providerFail(\"request_budget_deadline\", \"the stage request budget deadline \"+b.limits.Deadline.Format(time.RFC3339)+\" has passed; nothing was sent\")\n+\t\treturn providerFail(\"request_budget_deadline\", \"the stage request budget deadline has passed; nothing was sent\")\n \t}\n \tif b.limits.MaxInputBytes > 0 && bodyBytes > b.limits.MaxInputBytes {\n \t\treturn providerFail(\"request_budget_input_limit\", \"the encoded request body is \"+itoa(int64(bodyBytes))+\n"
+        }
+      }
+    },
+    {
+      "name": "deadline lacks name",
+      "scenario": "kogen-loop refuses a request because it reached a configured limit. Outcome: the refusal names the specific limit and its configured value; refusals that omit either are rejected. Reject an implementation that gives only a generic refusal without identifying the limiting value.",
+      "step": "Then refusals-name-their-limit: each refusal identifies its limit and configured value without dispatch",
+      "files": {
+        "provider/budget.go": {
+          "patch": "--- a/provider/budget.go\n+++ b/provider/budget.go\n@@ -98,7 +98,7 @@\n \tb.mu.Lock()\n \tdefer b.mu.Unlock()\n \tif !b.limits.Deadline.IsZero() && !now.Before(b.limits.Deadline) {\n-\t\treturn providerFail(\"request_budget_deadline\", \"the stage request budget deadline \"+b.limits.Deadline.Format(time.RFC3339)+\" has passed; nothing was sent\")\n+\t\treturn providerFail(\"request_budget_deadline\", \"the stage request budget \"+b.limits.Deadline.Format(time.RFC3339)+\" has passed; nothing was sent\")\n \t}\n \tif b.limits.MaxInputBytes > 0 && bodyBytes > b.limits.MaxInputBytes {\n \t\treturn providerFail(\"request_budget_input_limit\", \"the encoded request body is \"+itoa(int64(bodyBytes))+\n"
+        }
+      }
+    },
+    {
+      "name": "input lacks value",
+      "scenario": "kogen-loop refuses a request because it reached a configured limit. Outcome: the refusal names the specific limit and its configured value; refusals that omit either are rejected. Reject an implementation that gives only a generic refusal without identifying the limiting value.",
+      "step": "Then refusals-name-their-limit: each refusal identifies its limit and configured value without dispatch",
+      "files": {
+        "provider/budget.go": {
+          "patch": "--- a/provider/budget.go\n+++ b/provider/budget.go\n@@ -102,7 +102,7 @@\n \t}\n \tif b.limits.MaxInputBytes > 0 && bodyBytes > b.limits.MaxInputBytes {\n \t\treturn providerFail(\"request_budget_input_limit\", \"the encoded request body is \"+itoa(int64(bodyBytes))+\n-\t\t\t\" bytes, above the stage request budget limit of \"+itoa(int64(b.limits.MaxInputBytes))+\" bytes; nothing was sent\")\n+\t\t\t\" bytes, above the stage request budget input limit; nothing was sent\")\n \t}\n \tif b.limits.MaxRequests > 0 && b.reserved >= b.limits.MaxRequests {\n \t\treturn providerFail(\"request_budget_exhausted\", \"the stage request budget of \"+itoa(int64(b.limits.MaxRequests))+\" requests is exhausted; nothing was sent\")\n"
+        }
+      }
+    },
+    {
+      "name": "requests lack value",
+      "scenario": "kogen-loop refuses a request because it reached a configured limit. Outcome: the refusal names the specific limit and its configured value; refusals that omit either are rejected. Reject an implementation that gives only a generic refusal without identifying the limiting value.",
+      "step": "Then refusals-name-their-limit: each refusal identifies its limit and configured value without dispatch",
+      "files": {
+        "provider/budget.go": {
+          "patch": "--- a/provider/budget.go\n+++ b/provider/budget.go\n@@ -105,7 +105,7 @@\n \t\t\t\" bytes, above the stage request budget limit of \"+itoa(int64(b.limits.MaxInputBytes))+\" bytes; nothing was sent\")\n \t}\n \tif b.limits.MaxRequests > 0 && b.reserved >= b.limits.MaxRequests {\n-\t\treturn providerFail(\"request_budget_exhausted\", \"the stage request budget of \"+itoa(int64(b.limits.MaxRequests))+\" requests is exhausted; nothing was sent\")\n+\t\treturn providerFail(\"request_budget_exhausted\", \"the stage request budget of requests is exhausted; nothing was sent\")\n \t}\n \tb.reserved++\n \tif b.persist != nil {\n"
+        }
+      }
+    }
+  ]
+}
