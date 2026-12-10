@@ -1,0 +1,41 @@
+{
+  "correct": {
+    "files": {
+      "loop/session.go": {
+        "patch": "--- a/loop/session.go\n+++ b/loop/session.go\n@@ -119,7 +119,11 @@\n \tif !ok {\n \t\treturn readLines{}, false\n \t}\n-\tfirst, last, ok := tools.NumberedRange(raw)\n+\tcontent := raw\n+\tif i := strings.LastIndexByte(content, '\\n'); i >= 0 && strings.HasPrefix(content[i+1:], \"(end_line \") {\n+\t\tcontent = content[:i]\n+\t}\n+\tfirst, last, ok := tools.NumberedRange(content)\n \tif !ok {\n \t\treturn readLines{}, false\n \t}\n@@ -131,11 +135,12 @@\n \t\tpath = rel\n \t}\n \tr := readLines{file: path, first: first, last: last}\n-\tif from, to, cut := tools.CutOmitted(raw); cut {\n+\tif from, to, cut := tools.CutOmitted(raw); cut && from < len(content) {\n+\t\tto = min(to, len(content))\n \t\t// Each line counts with the newline that ends it: the first omitted byte lies in the\n \t\t// line after the newlines before it, the last omitted byte in the line after the\n \t\t// newlines before that byte.\n-\t\tr.omitted = &[2]int{first + strings.Count(raw[:from], \"\\n\"), first + strings.Count(raw[:to-1], \"\\n\")}\n+\t\tr.omitted = &[2]int{first + strings.Count(content[:from], \"\\n\"), first + strings.Count(content[:to-1], \"\\n\")}\n \t}\n \treturn r, true\n }\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "Count the notice as a file line",
+      "scenario": "Cut metadata",
+      "step": "And track-cut-read-recovery-when-a-range-extends: the tool result metadata is exactly:",
+      "files": {
+        "loop/session.go": {
+          "patch": "--- a/loop/session.go\n+++ b/loop/session.go\n@@ -141,6 +141,9 @@\n \t\t// line after the newlines before it, the last omitted byte in the line after the\n \t\t// newlines before that byte.\n \t\tr.omitted = &[2]int{first + strings.Count(content[:from], \"\\n\"), first + strings.Count(content[:to-1], \"\\n\")}\n+\t}\n+\tif r.omitted != nil && content != raw {\n+\t\tr.omitted[1]++\n \t}\n \treturn r, true\n }\n"
+        }
+      }
+    },
+    {
+      "name": "Ignore notice-bearing recovery reads",
+      "scenario": "Recovered range",
+      "step": "And track-cut-read-recovery-when-a-range-extends: the tool result metadata is exactly:",
+      "files": {
+        "loop/session.go": {
+          "patch": "--- a/loop/session.go\n+++ b/loop/session.go\n@@ -122,6 +122,11 @@\n \tcontent := raw\n \tif i := strings.LastIndexByte(content, '\\n'); i >= 0 && strings.HasPrefix(content[i+1:], \"(end_line \") {\n \t\tcontent = content[:i]\n+\t}\n+\tif content != raw {\n+\t\tif _, _, cut := tools.CutOmitted(raw); !cut {\n+\t\t\treturn readLines{}, false\n+\t\t}\n \t}\n \tfirst, last, ok := tools.NumberedRange(content)\n \tif !ok {\n"
+        }
+      }
+    },
+    {
+      "name": "Strip the notice from model text",
+      "scenario": "Notice kept",
+      "step": "And track-cut-read-recovery-when-a-range-extends: the unchanged model texts end with these notices:",
+      "files": {
+        "loop/session.go": {
+          "patch": "--- a/loop/session.go\n+++ b/loop/session.go\n@@ -439,6 +439,9 @@\n \t\t\t}\n \t\t\telapsedMS[fmt.Sprint(call.CallID())] = finished.Sub(began).Milliseconds()\n \t\t\tspans[fmt.Sprint(call.CallID())] = [2]time.Time{began, finished}\n+\t\t\tif i := strings.LastIndex(classified.Text, \"\\n(end_line \"); i >= 0 {\n+\t\t\t\tclassified.Text = classified.Text[:i]\n+\t\t\t}\n \t\t\tout := classified.Output()\n \t\t\tcut := out.Cut()\n \t\t\tcutCalls[fmt.Sprint(call.CallID())] = cut.Text != out.Text\n"
+        }
+      }
+    }
+  ]
+}

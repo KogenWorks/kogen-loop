@@ -1,0 +1,191 @@
+[
+  {
+    "input": {
+      "file": {
+        "path": "f.txt",
+        "lines": 3,
+        "width": 1,
+        "last_width": 20000
+      },
+      "calls": [
+        {
+          "id": "cut",
+          "args": {
+            "path": "f.txt",
+            "start_line": 1,
+            "end_line": 9
+          }
+        }
+      ]
+    },
+    "events": [
+      {
+        "call_id": "cut",
+        "cut": true,
+        "omitted_lines": [
+          3,
+          3
+        ]
+      }
+    ],
+    "notices": {
+      "cut": "(end_line 9 is past the end of f.txt; line count: 3)"
+    },
+    "observation": {
+      "ending": "terminal",
+      "events": [
+        {
+          "call_id": "cut",
+          "cut": true,
+          "omitted_lines": [
+            3,
+            3
+          ]
+        }
+      ],
+      "outputs": {
+        "cut": {
+          "last_line": "(end_line 9 is past the end of f.txt; line count: 3)",
+          "reference_sha256": "325b5187f99614b9762630c19f480930b166500db6ab2b1054a290442536bc4f",
+          "sha256": "325b5187f99614b9762630c19f480930b166500db6ab2b1054a290442536bc4f"
+        }
+      },
+      "requests": 2,
+      "terminal": "finish"
+    }
+  },
+  {
+    "input": {
+      "file": {
+        "path": "f.txt",
+        "lines": 600,
+        "width": 40
+      },
+      "calls": [
+        {
+          "id": "cut",
+          "args": {
+            "path": "f.txt",
+            "start_line": 1,
+            "end_line": 700
+          }
+        },
+        {
+          "id": "recover",
+          "args": {
+            "path": "f.txt",
+            "start_line": 300,
+            "end_line": 700
+          }
+        }
+      ]
+    },
+    "events": [
+      {
+        "call_id": "cut",
+        "cut": true,
+        "omitted_lines": [
+          94,
+          330
+        ]
+      },
+      {
+        "call_id": "recover",
+        "cut": false,
+        "recovers": [
+          {
+            "call_id": "cut",
+            "lines": 31
+          }
+        ]
+      }
+    ],
+    "notices": {
+      "cut": "(end_line 700 is past the end of f.txt; line count: 600)",
+      "recover": "(end_line 700 is past the end of f.txt; line count: 600)"
+    },
+    "observation": {
+      "ending": "terminal",
+      "events": [
+        {
+          "call_id": "cut",
+          "cut": true,
+          "omitted_lines": [
+            94,
+            330
+          ]
+        },
+        {
+          "call_id": "recover",
+          "cut": false,
+          "recovers": [
+            {
+              "call_id": "cut",
+              "lines": 31
+            }
+          ]
+        }
+      ],
+      "outputs": {
+        "cut": {
+          "last_line": "(end_line 700 is past the end of f.txt; line count: 600)",
+          "reference_sha256": "dd2df5627cacb7e04f3120e4c227b63a92a9f02faa23557ef3f48c705a563756",
+          "sha256": "dd2df5627cacb7e04f3120e4c227b63a92a9f02faa23557ef3f48c705a563756"
+        },
+        "recover": {
+          "last_line": "(end_line 700 is past the end of f.txt; line count: 600)",
+          "reference_sha256": "adb928b693f42ad49b3105be03fb5c5dbdfaa46bf6bc8ec1fafc1cbcaa64f829",
+          "sha256": "adb928b693f42ad49b3105be03fb5c5dbdfaa46bf6bc8ec1fafc1cbcaa64f829"
+        }
+      },
+      "requests": 3,
+      "terminal": "finish"
+    }
+  },
+  {
+    "input": {
+      "file": {
+        "path": "f.txt",
+        "lines": 3,
+        "width": 1
+      },
+      "calls": [
+        {
+          "id": "read",
+          "args": {
+            "path": "f.txt",
+            "start_line": 2,
+            "end_line": 9
+          }
+        }
+      ]
+    },
+    "events": [
+      {
+        "call_id": "read",
+        "cut": false
+      }
+    ],
+    "notices": {
+      "read": "(end_line 9 is past the end of f.txt; line count: 3)"
+    },
+    "observation": {
+      "ending": "terminal",
+      "events": [
+        {
+          "call_id": "read",
+          "cut": false
+        }
+      ],
+      "outputs": {
+        "read": {
+          "last_line": "(end_line 9 is past the end of f.txt; line count: 3)",
+          "reference_sha256": "42cce35f6dd2e6cbebb5d231a64626df9c55f86408431a02668ad77637d93d7a",
+          "sha256": "42cce35f6dd2e6cbebb5d231a64626df9c55f86408431a02668ad77637d93d7a"
+        }
+      },
+      "requests": 2,
+      "terminal": "finish"
+    }
+  }
+]

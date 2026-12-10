@@ -1,0 +1,12 @@
+{
+  "None": false,
+  "Path": ".kogen/models/track-cut-read-recovery-when-a-range-extends/model.qnt",
+  "Invariants": [
+    "NoNoticeLine",
+    "ExactRecovery",
+    "NoticeKept"
+  ],
+  "Seed": "1",
+  "Samples": "20",
+  "Steps": "4"
+}
