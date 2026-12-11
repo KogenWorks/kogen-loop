@@ -162,6 +162,7 @@ One row per member: the consumers that use it, the consumer sources its cases we
 | `provider.Name` | kogen-executor, kogen-review | `kogen-executor/core/state.go`, `kogen-review/review/independent.go` | `TestProviderRoleSelectsTheProvider` |
 | `provider.NewCache` | kogen-shaping, kogen-build | `kogen-build/build/build.go`, `kogen-shaping/shape/helper_test.go` | `TestProviderCacheIdentityPerScope` |
 | `provider.NewCacheID` | kogen-shaping, kogen-setup, kogen-build | `kogen-shaping/shape/conversation.go`, `kogen-build/build/context.go` | `TestProviderCacheIDFormat` |
+| `provider.InputBudgetBytes` | kogen-shaping | `kogen-shaping/shape/contract.go` | `TestMeasureAgainstTheInputBudget` |
 | `provider.NewClient` | kogen, kogen-executor, kogen-shaping, kogen-setup, kogen-review, kogen-build | `kogen-executor/agent/budget_test.go`, `kogen/cli/compatible_login_test.go`, `kogen/cli/native.go`, `kogen/cli/response_budget_test.go` | `TestProviderCacheIdentityPerScope`, `TestProviderCacheKey`, `TestProviderLoginSavesKeysAndTokens`, `TestProviderLoginWithBaseURLBindsTheKeyToItsOrigin`, `TestProviderRespondWithoutALoginSendsNothing`, `TestProviderResponseBudget`, `TestProviderToolChoice` |
 | `provider.Observer` | kogen-shaping | `kogen-shaping/shape/evidence.go` | `TestProviderRespondURLSeam` |
 | `provider.OfficialText` | kogen | `kogen/cli/native.go` | `TestProviderRoleSelectsTheProvider` |
@@ -283,6 +284,7 @@ One row per member: the consumers that use it, the consumer sources its cases we
 | `tools.ImageEntries` | kogen-build | `kogen-build/build/material.go` | `TestImageToolDeliversPixelsAndEvents`, `TestToolsRepoRunsTheGitOfTheCaller` |
 | `tools.ImageEntry` | kogen-build | `kogen-build/build/material.go` | `TestToolsRepoRunsTheGitOfTheCaller` |
 | `tools.ImageEntry.Meta` | kogen-build | `kogen-build/build/material.go` | `TestImageToolDeliversPixelsAndEvents`, `TestToolsRepoRunsTheGitOfTheCaller` |
+| `tools.InputBudgetBytes` | kogen-shaping, kogen-review, kogen-build | `kogen-shaping/shape/scope.go`, `kogen-shaping/shape/window.go`, `kogen-shaping/shape/probe_output.go`, `kogen-review/review/parts.go`, `kogen-build/build/material.go` | `TestMeasureAgainstTheInputBudget` |
 | `tools.ListFilesTool` | kogen, kogen-executor, kogen-shaping | `kogen-executor/agent/defs_test.go`, `kogen-executor/agent/git_test.go`, `kogen-executor/agent/tools_test.go`, `kogen/cli/research_removal_test.go` | `TestDefinitionsOfTheGenericTools`, `TestToolsListAndSearchThroughGit`, `TestToolsRefuseNamesThatAreNotEnabled`, `TestToolsRepoRunsTheGitOfTheCaller` |
 | `tools.Measure` | kogen, kogen-shaping, kogen-build | `kogen-shaping/shape/window_test.go`, `kogen/cli/research_removal_test.go` | `TestMeasureAgainstTheInputBudget` |
 | `tools.Measurement` | kogen-build | `kogen-build/build/review_budget_test.go` | `TestMeasureAgainstTheInputBudget` |

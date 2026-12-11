@@ -108,6 +108,9 @@ func CheckSeams(s *sys.Session) error {
 // model profile does not specify its own input target.
 const DefaultInputBudgetBytes = 1638400
 
+// InputBudgetBytes is the fixed ceiling for consumers' bounded prompts, not the request target.
+const InputBudgetBytes = 524288
+
 // OutputReserveTokens is conservative accounting, not a wire allowance.
 const OutputReserveTokens = 131072
 

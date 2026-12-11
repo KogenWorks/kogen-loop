@@ -30,8 +30,9 @@ const (
 	maxImageDimension = 2048
 )
 
-// Output reserve used in the working-context target measurement.
+// InputBudgetBytes is the fixed consumer ceiling; OutputReserveTokens is used in measurement.
 const (
+	InputBudgetBytes    = provider.InputBudgetBytes
 	OutputReserveTokens = provider.OutputReserveTokens
 )
 

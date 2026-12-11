@@ -480,6 +480,12 @@ func TestDefinitionsOfTheGenericTools(t *testing.T) {
 // 1638400 bytes fits, one byte more does not. Adapted from kogen cli/research_removal_test.go and
 // kogen-shaping shape/window_test.go.
 func TestMeasureAgainstTheInputBudget(t *testing.T) {
+	const providerCeiling int = provider.InputBudgetBytes
+	const reviewCeiling = tools.InputBudgetBytes
+	const probeOutputMaxBytes = 2 * tools.InputBudgetBytes
+	if providerCeiling != 524288 || reviewCeiling != 524288 || probeOutputMaxBytes != 1048576 {
+		t.Fatalf("consumer ceilings: provider=%d review=%d probe=%d", providerCeiling, reviewCeiling, probeOutputMaxBytes)
+	}
 	if provider.DefaultInputBudgetBytes != 1638400 || tools.OutputReserveTokens != 131072 || provider.OutputReserveTokens != 131072 {
 		t.Fatalf("budget %d bytes, reserve %d tokens", provider.DefaultInputBudgetBytes, tools.OutputReserveTokens)
 	}

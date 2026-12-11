@@ -131,7 +131,7 @@ takes precedence and is returned unchanged.
 
 ### Per-model input window target and condensation
 
-The complete rendered request (instructions, tools, cache placement) is measured inclusively against the role's model profile input target (`Limits.Bytes`, JSON `input_bytes`), defaulting to 1638400 bytes (`provider.DefaultInputBudgetBytes`) when zero or absent, and lowered by the model's input limit and context limit minus the output reserve. The 131072-token output reserve and the family bounds lower this target only. There is no option to change the target. A request within it is sent unchanged.
+The complete rendered request (instructions, tools, cache placement) is measured inclusively against the role's model profile input target (`Limits.Bytes`, JSON `input_bytes`), defaulting to 1638400 bytes (`provider.DefaultInputBudgetBytes`) when zero or absent, and lowered by the model's input limit and context limit minus the output reserve. The 131072-token output reserve and the family bounds lower this target only. There is no option to change the target. A request within it is sent unchanged. `provider.InputBudgetBytes` and `tools.InputBudgetBytes` are a fixed 524288-byte consumer ceiling, not the request target.
 
 `loop.Direct` (and so every standalone `Session`) strives to condense a request above the target before sending it:
 
