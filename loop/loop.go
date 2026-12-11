@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"strings"
 
 	"github.com/KogenAI/kogen-loop/api"
 	"github.com/KogenAI/kogen-loop/internal/delivery"
@@ -183,6 +184,34 @@ type Hooks struct {
 	BeforeCall    func(ctx context.Context, call tools.Call, input []any) error
 	HandleCall    func(ctx context.Context, call tools.Call) (Handled, error)
 	AfterCall     func(ctx context.Context, call tools.Call, out tools.Output, terminal bool, input []any) error
+	// Goal, when set, is asked after every model turn once its calls ran (see GoalTurn). It
+	// makes a response without a tool call, or a terminal call not named in Round.Honest, a
+	// claim that the goal is met, which the engine does not take on trust.
+	Goal func(ctx context.Context, turn GoalTurn) (Goal, error)
+}
+
+// GoalTurn is one finished model turn, as Hooks.Goal sees it.
+type GoalTurn struct {
+	Input []any        // the conversation after the turn, outputs of its calls included
+	Calls []tools.Call // the turn's calls (none: the model answered in text)
+	// Claim is set when the turn ends the round in the model's own view: no tool call, or a
+	// terminal call that is not honest.
+	Claim bool
+}
+
+// Goal is what is still unmet after a turn. An empty Unmet means the goal is reached.
+type Goal struct {
+	Unmet []string
+	// Message, when not empty, is sent to the model instead of the default list.
+	Message string
+	// Quiet sends nothing to the model on a turn that made tool calls: the model continues as
+	// it is. A turn that is a claim always gets an answer while anything is unmet.
+	Quiet bool
+}
+
+// GoalMessage is the default text sent back to the model: the whole unmet list and its count.
+func GoalMessage(unmet []string) string {
+	return fmt.Sprintf("Goal not met: %d remaining.\n- %s\nContinue until none remains.", len(unmet), strings.Join(unmet, "\n- "))
 }
 
 // Round describes one round.
@@ -193,9 +222,13 @@ type Round struct {
 	Definitions  []any        // tool definitions sent to the model
 	Tools        *tools.Tools // executes non-handled calls (enabled set, protected/excluded paths)
 	Terminal     []string     // names that end the round without execution; default ["finish"]
+	// Honest names the terminal calls that end the round even while a goal is unmet (an honest
+	// exit such as "stuck"). Without Hooks.Goal every terminal call ends the round.
+	Honest []string
 }
 
-// Ending is how a round ended. Both endings are model claims.
+// Ending is how a round ended. Both endings are model claims; with Hooks.Goal a claim ends the
+// round only when the goal is reached, and an honest terminal call ends it at once.
 type Ending string
 
 const (
@@ -259,7 +292,7 @@ func Run(ctx context.Context, rd Round, input []any, rq Requester, h Hooks) (res
 		defer custody(rd.Tools.Session)()
 		defer rd.Tools.EndShellRound()
 	}
-	unhooked := h.AfterResponse == nil && h.BeforeCall == nil && h.HandleCall == nil && h.AfterCall == nil
+	unhooked := h.Goal == nil && h.AfterResponse == nil && h.BeforeCall == nil && h.HandleCall == nil && h.AfterCall == nil
 	requests := 0
 	for {
 		if h.BeforeRequest != nil {
@@ -368,6 +401,30 @@ func Run(ctx context.Context, rd Round, input []any, rq Requester, h Hooks) (res
 		}
 		if err := ctx.Err(); err != nil {
 			return Result{}, err
+		}
+		if h.Goal != nil && (last == nil || !slices.Contains(rd.Honest, last.Name)) {
+			claim := last != nil || len(calls) == 0
+			g, err := h.Goal(ctx, GoalTurn{Input: slices.Concat(input, outs), Calls: calls, Claim: claim})
+			if err != nil {
+				return Result{}, err
+			}
+			if err := ctx.Err(); err != nil {
+				return Result{}, err
+			}
+			if len(g.Unmet) > 0 && (claim || !g.Quiet) {
+				msg := g.Message
+				if msg == "" {
+					msg = GoalMessage(g.Unmet)
+				}
+				if last != nil {
+					// The terminal call was not executed; its answer is the unmet list.
+					outs = append(outs, last.Output(msg))
+					input = slices.Concat(input, outs)
+				} else {
+					input = slices.Concat(input, outs, []any{map[string]any{"role": "user", "content": msg}})
+				}
+				continue
+			}
 		}
 		if last == nil && len(calls) > 0 {
 			input = slices.Concat(input, outs)

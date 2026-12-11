@@ -165,8 +165,8 @@ func TestToolOverlapCompatibility(t *testing.T) {
 		}{
 			{Request{}, []string{"Owner", "Role", "Instructions", "Input", "Tools"}},
 			{Direct{}, []string{"Client", "Session", "Observer", "CacheID", "Cache", "Budget", "Condensed", "terminal"}},
-			{Round{}, []string{"Owner", "Role", "Instructions", "Definitions", "Tools", "Terminal"}},
-			{Hooks{}, []string{"BeforeRequest", "AfterResponse", "BeforeCall", "HandleCall", "AfterCall"}},
+			{Round{}, []string{"Owner", "Role", "Instructions", "Definitions", "Tools", "Terminal", "Honest"}},
+			{Hooks{}, []string{"BeforeRequest", "AfterResponse", "BeforeCall", "HandleCall", "AfterCall", "Goal"}},
 			{Handled{}, []string{"Handled", "Output", "Terminal"}},
 			{Result{}, []string{"Ending", "Terminal", "Input", "Response", "Requests"}},
 			{provider.Request{}, []string{"Role", "Instructions", "Input", "Tools", "ToolChoice", "RequireTool", "Single", "CacheID", "Scope", "Cache", "Context", "Budget"}},
