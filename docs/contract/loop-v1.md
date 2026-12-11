@@ -11,7 +11,7 @@ Neither surface knows Kogen's approval, Intent, baseline, verification, review, 
 
 ## 1. Invariants
 
-- **L1 Claims, not completion.** A round ends when the model calls a terminal tool (default `finish`) or answers without a tool call. The ending and any summary are model claims. kogen-loop never reports work as verified, approved or complete. No task field, flag or tool lets a model or caller mark a task successful.
+- **L1 Claims, not completion.** A round ends when the model calls a terminal tool (default `finish`) or answers without a tool call. The ending and any summary are model claims. A goal loop reports whether its caller-supplied goal is reached; it does not report approval. No task field, flag or tool lets a model mark a task successful.
 - **L2 Byte fidelity.** Moving code into kogen-loop doesn't change model-facing bytes or wire bodies:
   - tool definitions given the same template variables;
   - tool result texts and the 16384-byte cut;
@@ -629,3 +629,18 @@ A documentation `fetch` accepts optional `offset` (integer) and `find` (string).
 Every fetch outcome reports `body_total`, the decoded body bytes (zero when no body was retrieved). A ranged fetch (`offset` or `find` given) also reports `body_offset`, the source byte where `body` starts. `next_offset`, present only when source remains after fitting, is the first unconsumed source byte (`body_offset` plus the source bytes emitted); the synthetic untrusted marker consumes no source bytes. Pass it as `offset` for the next call; each call is one independent fetch, nothing is cached and no limit, timeout or retry changes.
 
 Exception: a plain fetch (no `offset`, no `find`) returns exactly the body bytes it always did and adds only `body_total`, `body_completeness` and, when truncated, `next_offset`; it never reports `body_offset`. Search output is unchanged.
+
+## Goal loop (Go library)
+
+`loop.GoalLoop` drives `loop.Run` with a `Goal` callback returning unmet items. `Run`
+starts with the supplied input; `Resume` checks the goal first and, if needed, starts a
+fresh conversation containing `Intent`, `Diff` and the unmet items. After every model
+turn the goal is checked, and its complete unmet list is returned as user feedback.
+Only an empty list reaches the goal; the `stuck` tool reports a reason and affected
+files or scenarios instead. `GoalResult` reports the outcome, last unmet list, stuck
+report, input, turns and conversations. Errors propagate unchanged.
+
+For tool-call turns, unchanged tree fingerprints and unmet lists escalate from naming
+the next item to a fresh conversation, then to the supplied stronger role if available,
+and finally to an unchanged outcome. Changes reset the count; text-only turns do not
+advance it. `Tree`, `Diff`, `Intent` and optional `Stronger` are supplied by the caller.
