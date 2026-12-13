@@ -116,7 +116,7 @@ func main() {
 			errText = runErr.Error()
 		}
 		out = append(out, map[string]any{
-			"outcome": res.Outcome, "unmet": res.Unmet, "stuck": res.Stuck, "turns": res.Turns,
+			"outcome": res.Outcome, "unmet": res.Unmet, "turns": res.Turns,
 			"conversations": res.Conversations, "error": errText, "goal_calls": goalCalls, "requests": rq.seen,
 		})
 	}

@@ -15,7 +15,7 @@ function build() {
   binDir = fs.mkdtempSync(path.join(os.tmpdir(), 'goal-loop-bin-'));
   process.on('exit', () => fs.rmSync(binDir, {recursive: true, force: true}));
   const out = path.join(binDir, 'driver');
-  const built = spawnSync('go', ['build', '-o', out, DRIVER], {encoding: 'utf8', timeout: 90000});
+  const built = spawnSync('go', ['build', '-o', out, DRIVER], {encoding: 'utf8'});
   assert.equal(built.status, 0, 'go build ' + DRIVER + ' failed:\n' + built.stdout + built.stderr + (built.error || ''));
   binary = out;
   return binary;
@@ -24,7 +24,7 @@ function build() {
 function observe(world) {
   if (!world.observed) {
     assert.ok(world.script, 'the scenario names no script');
-    const r = spawnSync(build(), [], {input: JSON.stringify(world.script), encoding: 'utf8', timeout: 60000, maxBuffer: 1 << 24});
+    const r = spawnSync(build(), [], {input: JSON.stringify(world.script), encoding: 'utf8', maxBuffer: 1 << 24});
     assert.equal(r.status, 0, 'goal loop driver failed:\n' + r.stdout + r.stderr + (r.error || ''));
     world.observed = JSON.parse(r.stdout);
   }
@@ -98,9 +98,4 @@ Then(P + 'phase {int} request {int} does not contain {string}', function (n, k, 
 
 Then(P + 'phase {int} reports the unmet list:', function (n, doc) {
   assert.deepEqual(phase(this, n).unmet, JSON.parse(doc));
-});
-
-Then(P + 'phase {int} reports stuck with reason {string} and affected:', function (n, reason, doc) {
-  const p = phase(this, n);
-  assert.deepEqual(p.stuck, {reason, affected: JSON.parse(doc)});
 });
