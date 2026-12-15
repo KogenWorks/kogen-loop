@@ -1,0 +1,10 @@
+{
+  "None": false,
+  "Path": ".kogen/models/goal-loop-bounded-recovery/model.qnt",
+  "Invariants": [
+    "safe"
+  ],
+  "Seed": "1",
+  "Samples": "100",
+  "Steps": "12"
+}

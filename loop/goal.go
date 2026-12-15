@@ -107,6 +107,7 @@ func (g *GoalLoop) run(ctx context.Context, input []any, previous []string, tree
 	result := GoalResult{Conversations: 1, Unmet: slices.Clone(previous)}
 	best, stalled := len(previous), 0
 	idle := false
+	recovered := false
 	strongerUsed := false
 	stop := errors.New("goal conversation complete")
 	var action bool
@@ -137,8 +138,21 @@ func (g *GoalLoop) run(ctx context.Context, input []any, previous []string, tree
 		inactive := !action && !edited && slices.Equal(previous, unmet)
 		previous = result.Unmet
 		action = false
-		if inactive && idle || stalled >= 4 {
+		if stalled >= 4 {
 			result.Outcome = GoalUnchanged
+			return stop
+		}
+		if inactive && idle {
+			if recovered {
+				result.Outcome = GoalUnchanged
+				return stop
+			}
+			input, err = g.fresh(ctx, unmet)
+			if err != nil {
+				return err
+			}
+			recovered, idle = true, false
+			result.Conversations++
 			return stop
 		}
 		idle = inactive
