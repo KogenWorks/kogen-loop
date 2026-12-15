@@ -1,0 +1,10 @@
+{
+  "None": false,
+  "Path": ".kogen/models/bound-repeated-identical-goal-observations/model.qnt",
+  "Invariants": [
+    "safe"
+  ],
+  "Seed": "1",
+  "Samples": "50",
+  "Steps": "10"
+}
