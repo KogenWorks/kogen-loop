@@ -27,7 +27,7 @@ type script struct {
 	waits                      []int
 	checkpoints                []any
 	n, remaining               int
-	advertised                 bool
+	advertised, observed       bool
 	cancel                     context.CancelFunc
 	interrupted                error
 }
@@ -145,6 +145,7 @@ func (s *script) Request(_ context.Context, r loop.Request) (*provider.Response,
 			id := strconv.Itoa(s.n)
 			items = []obj{call("poll"+id, "shell", args), call("write"+id, "write_file", obj{"path": "effect" + id, "content": "ok"})}
 		case "completed":
+			s.observed = true
 			items = []obj{call("end", "finish", obj{})}
 		default:
 			panic("no shell result")
@@ -228,11 +229,17 @@ func main() {
 		tl.Protected = []string{"effect2"}
 	}
 	defer tl.EndShellRound()
-	res, err := loop.Run(ctx, loop.Round{Tools: tl, Definitions: tools.AsAny(tools.Defs("shell", "write_file"))}, nil, &s, loop.Hooks{AfterCall: s.checkpoint})
+	g := loop.GoalLoop{Round: loop.Round{Tools: tl, Definitions: tools.AsAny(tools.Defs("shell", "write_file"))}, Requester: &s, Hooks: loop.Hooks{AfterCall: s.checkpoint}, Goal: func(context.Context) ([]string, error) {
+		if s.observed {
+			return nil, nil
+		}
+		return []string{fmt.Sprintf("observe completion after poll %d", s.n)}, nil
+	}}
+	res, err := g.Run(ctx, nil)
 	want := map[string]error{"cancel": context.Canceled, "deadline": context.DeadlineExceeded, "interrupt": s.interrupted}[s.mode]
 	check(errors.Is(err, want), fmt.Sprintf("round error: %v", err))
 	if want == nil {
-		check(res.Requests == s.n && res.Ending == loop.EndTerminal, "bad round ending")
+		check(res.Turns == s.n && res.Outcome == loop.GoalReached, "bad round ending")
 	} else {
 		_, e := os.Stat(filepath.Join(root, "effect2"))
 		check(os.IsNotExist(e), "write survived interruption")

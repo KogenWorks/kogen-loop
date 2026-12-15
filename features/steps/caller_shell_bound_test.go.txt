@@ -84,12 +84,12 @@ func csLifecycle(t *testing.T, c csConfig) map[string]any {
     if !ref { csSet(t, rd.Tools, csDuration(t, c.Bound)); rd.Definitions = tools.AsAny([]map[string]any{csDef(t, rd.Tools, "shell")}) }
     rq := &scripted{responses: []*provider.Response{respond("r1", fakeCall("c1", "shell", csJSON(map[string]any{"command":command}))), respond("r2", fakeCall("end", "finish", `{}`))}}
     if c.Case == "cancel" { rq.responses[0].Items = append(rq.responses[0].Items, fakeCall("later", "write_file", `{"path":"later","content":"wrong"}`)) }
-    type result struct { res loop.Result; out tools.Output; err error }
+    type result struct { res fixtureResult; out tools.Output; err error }
     done := make(chan result, 1); pids := []int{}; published := 0; goneAtPublish := true; text := ""
     go func() {
         if ref { _, err := s.Run(command, w.root, sys.Options{Timeout: csDuration(t, c.Bound)}); done <- result{err:err}; return }
         if c.Case == "direct" { out, err := rd.Tools.Run("shell", map[string]any{"command":command}); done <- result{out:out, err:err}; return }
-        res, err := loop.Run(ctx, rd, nil, rq, loop.Hooks{AfterCall:func(_ context.Context, _ tools.Call, out tools.Output, terminal bool, _ []any) error {
+        res, err := runGoalFixture(2, ctx, rd, nil, rq, loop.Hooks{AfterCall:func(_ context.Context, _ tools.Call, out tools.Output, terminal bool, _ []any) error {
             if !terminal { published++; text = out.Text; goneAtPublish = goneAtPublish && csAllGone(pids) }; return nil
         }})
         done <- result{res:res, err:err}
@@ -126,7 +126,7 @@ func csLifecycle(t *testing.T, c csConfig) map[string]any {
     }
     if c.Case == "direct" { facts["text"] = r.out.Text; return facts }
     facts["text"] = text; facts["goneAtPublish"] = goneAtPublish; facts["published"] = published
-    facts["requests"] = len(rq.asked); facts["ending"] = string(r.res.Ending)
+    facts["requests"] = len(rq.asked); facts["ending"] = string(r.res.Outcome)
     next := []any{}; stable := true
     if len(rq.asked) > 1 { next = csOutputs(rq.asked[1].Input); stable = csJSON(rq.asked[0].Tools) == csJSON(rq.asked[1].Tools) }
     facts["nextOutputs"] = next; facts["definitionsStable"] = stable
@@ -160,11 +160,11 @@ func csSimple(t *testing.T, c csConfig) map[string]any {
         old := &tools.Tools{Root:w.root, Session:sys.NewWith(w.env(nil),w.root), Enabled:[]string{"shell"}}
         outOld, errOld := old.Run("shell",map[string]any{"command":command}); outZero,errZero := rd.Tools.Run("shell",map[string]any{"command":command})
         responses := []*provider.Response{respond("r1",fakeCall("c1","shell",csJSON(map[string]any{"command":command}))),respond("r2",fakeCall("end","finish",`{}`))}
-        rq := &scripted{responses:responses}; res,err := loop.Run(context.Background(),rd,nil,rq,loop.Hooks{})
+        rq := &scripted{responses:responses}; res,err := runGoalFixture(2, context.Background(),rd,nil,rq,loop.Hooks{})
         oldRd := rd; oldRd.Tools = old; oldRd.Definitions = tools.AsAny(tools.Defs("shell")); oldRq := &scripted{responses:responses}
-        oldRes,oldErr := loop.Run(context.Background(),oldRd,nil,oldRq,loop.Hooks{})
+        oldRes,oldErr := runGoalFixture(2, context.Background(),oldRd,nil,oldRq,loop.Hooks{})
         return map[string]any{"legacy":outOld.Text,"zero":outZero.Text,"error":csError(errors.Join(errOld,errZero,err,oldErr)),
-            "replayBytesEqual":csJSON(oldRes.Input)==csJSON(res.Input) && csJSON(oldRq.asked)==csJSON(rq.asked),"requests":len(rq.asked),"ending":string(res.Ending),"defaultDefinitionBytesEqual":csJSON(def)==legacyBytes}
+            "replayBytesEqual":csJSON(oldRes.Input)==csJSON(res.Input) && csJSON(oldRq.asked)==csJSON(rq.asked),"requests":len(rq.asked),"ending":string(res.Outcome),"defaultDefinitionBytesEqual":csJSON(def)==legacyBytes}
     }
     hold := csDuration(t,c.Hold)
     command := fmt.Sprintf("sleep %.3f; printf ok",hold.Seconds())
@@ -172,9 +172,9 @@ func csSimple(t *testing.T, c csConfig) map[string]any {
     delayed := &csDelayed{inner:rq,wait:bound+hold}; outputs := []string{}; var first time.Time; var aggregate time.Duration
     startCall := loop.Hooks{BeforeCall:func(_ context.Context,call tools.Call,_ []any) error { if call.Name=="shell" && first.IsZero() { first=time.Now() }; return nil },
         AfterCall:func(_ context.Context,_ tools.Call,out tools.Output,terminal bool,_ []any) error { if !terminal { outputs=append(outputs,out.Text); aggregate=time.Since(first) }; return nil }}
-    res,err := loop.Run(context.Background(),rd,nil,delayed,startCall)
+    res,err := runGoalFixture(2, context.Background(),rd,nil,delayed,startCall)
     stable := len(rq.asked)==2 && csJSON(rq.asked[0].Tools)==csJSON(rq.asked[1].Tools)
-    return map[string]any{"error":csError(err),"ending":string(res.Ending),"requests":len(rq.asked),"published":len(outputs),"outputs":outputs,"aggregateExceedsBound":aggregate>bound,"providerWaitExceedsBound":delayed.actual>bound,"definitionsStable":stable}
+    return map[string]any{"error":csError(err),"ending":string(res.Outcome),"requests":len(rq.asked),"published":len(outputs),"outputs":outputs,"aggregateExceedsBound":aggregate>bound,"providerWaitExceedsBound":delayed.actual>bound,"definitionsStable":stable}
 }
 func TestCallerShellBoundAcceptance(t *testing.T) {
     var c csConfig; if err := json.Unmarshal([]byte(os.Getenv("CS_BOUND_CASE")),&c); err != nil { t.Fatal(err) }

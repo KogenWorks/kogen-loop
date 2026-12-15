@@ -142,7 +142,7 @@ func ttRun(t *testing.T, turns []ttTurn) ttRecord {
 		t.Fatal(err)
 	}
 	s.tools.Now = clock.toolsNow
-	res, err := s.Round(context.Background(), "go")
+	res, err := s.Round(context.Background(), "go",fixtureGoal(len(turns)))
 	if err != nil || res.Ending != EndTerminal {
 		t.Fatalf("%+v %v", res, err)
 	}

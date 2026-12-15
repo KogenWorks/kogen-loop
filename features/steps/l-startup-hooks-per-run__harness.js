@@ -82,7 +82,7 @@ func (g *gate) open() { g.releaseOnce.Do(func() { close(g.release) }) }
 
 type round struct {
 	done chan struct{}
-	res  loop.Result
+	res  loop.GoalResult
 	err  error
 }
 
@@ -118,7 +118,7 @@ func start(sess *sys.Session, root, word string) *round {
 	r := &round{done: make(chan struct{})}
 	go func() {
 		defer close(r.done)
-		r.res, r.err = loop.Run(context.Background(), rd, []any{map[string]any{"role": "user", "content": "go"}}, rq, loop.Hooks{})
+		r.res, r.err = (&loop.GoalLoop{Round:rd,Requester:rq,Goal:func(context.Context)([]string,error){if rq.asked==2{return nil,nil};return []string{"observe shell output"},nil}}).Run(context.Background(),[]any{map[string]any{"role":"user","content":"go"}})
 	}()
 	return r
 }
@@ -198,8 +198,8 @@ func check(a, b *gate, dirs *[]string) error {
 	case <-time.After(10 * time.Second):
 		return errors.New("round B did not return within 10 s of releasing its own hook")
 	}
-	if runB.err != nil || runB.res.Ending != loop.EndNoCall || runB.output() != "exit status: 0\nround-b\n" {
-		return fmt.Errorf("round B returned %v ending %q output %q, want no error, no_call and \"exit status: 0\\nround-b\\n\"", runB.err, runB.res.Ending, runB.output())
+	if runB.err != nil || runB.res.Outcome != loop.GoalReached || runB.output() != "exit status: 0\nround-b\n" {
+		return fmt.Errorf("round B returned %v ending %q output %q, want no error, no_call and \"exit status: 0\\nround-b\\n\"", runB.err, runB.res.Outcome, runB.output())
 	}
 	time.Sleep(100 * time.Millisecond)
 	if runA.returned() {
@@ -215,8 +215,8 @@ func check(a, b *gate, dirs *[]string) error {
 	case <-time.After(10 * time.Second):
 		return errors.New("round A did not return within 10 s of releasing its own hook")
 	}
-	if runA.err != nil || runA.res.Ending != loop.EndNoCall || runA.output() != "exit status: 0\nround-a\n" {
-		return fmt.Errorf("round A returned %v ending %q output %q, want no error, no_call and \"exit status: 0\\nround-a\\n\"", runA.err, runA.res.Ending, runA.output())
+	if runA.err != nil || runA.res.Outcome != loop.GoalReached || runA.output() != "exit status: 0\nround-a\n" {
+		return fmt.Errorf("round A returned %v ending %q output %q, want no error, no_call and \"exit status: 0\\nround-a\\n\"", runA.err, runA.res.Outcome, runA.output())
 	}
 	for _, g := range []*gate{a, b} {
 		if got, want := g.seen(), []string{"enter", "starting", "started"}; !reflect.DeepEqual(got, want) {

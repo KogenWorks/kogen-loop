@@ -125,13 +125,13 @@ func TestTimeoutCustodyAcceptance(t *testing.T) {
     tool:=&tools.Tools{Root:root,Session:s,Enabled:[]string{"shell","write_file"},ShellTimeout:timeout}
     command:=`trap 'printf "term\n" > term; exit 0' TERM; printf 'partial\n'; printf 'ready\n' > ready; sleep 60 & wait`
     rq:=&tcRequester{command:command};text:="";published:=0
-    type outcome struct {r loop.Result; sr sys.Result; err error}
+    type outcome struct {r fixtureResult; sr sys.Result; err error}
     done:=make(chan outcome,1)
     go func(){
         if c.Mode=="direct" {r,e:=s.Run(command,root,sys.Options{Timeout:timeout});done<-outcome{sr:r,err:e};return}
         rr:=&tcNormalRequester{inner:rq,normal:c.Mode=="normal"}
         d,_:=tool.Definition("shell")
-        r,e:=loop.Run(ctx,loop.Round{Tools:tool,Definitions:[]any{d}},nil,rr,loop.Hooks{AfterCall:func(_ context.Context,_ tools.Call,o tools.Output,terminal bool,_ []any)error{if !terminal{published++;text=o.Text};return nil}})
+        r,e:=runGoalFixture(2, ctx,loop.Round{Tools:tool,Definitions:[]any{d}},nil,rr,loop.Hooks{AfterCall:func(_ context.Context,_ tools.Call,o tools.Output,terminal bool,_ []any)error{if !terminal{published++;text=o.Text};return nil}})
         done<-outcome{r:r,err:e}
     }()
     tcAwait(t,ready,"ready")
@@ -165,7 +165,7 @@ func TestTimeoutCustodyAcceptance(t *testing.T) {
     _,laterErr:=os.Stat(filepath.Join(root,"later"))
     if laterErr!=nil && !os.IsNotExist(laterErr){t.Fatalf("later-effect observation failed: %v",laterErr)}
     later:=laterErr==nil
-    tcEmit(map[string]any{"error":tcError(got.err),"timedOut":timedOut,"text":text,"published":published,"requests":rq.count,"ending":string(got.r.Ending),"laterEffect":later,"returnedInput":got.r.Input!=nil,"faultHeld":faultHeld,"leaderGone":leaderGone,"actorGone":actorGone,"prompt":prompt,"held":held,"escaped":escaped})
+    tcEmit(map[string]any{"error":tcError(got.err),"timedOut":timedOut,"text":text,"published":published,"requests":rq.count,"ending":string(got.r.Outcome),"laterEffect":later,"returnedInput":got.r.Input!=nil,"faultHeld":faultHeld,"leaderGone":leaderGone,"actorGone":actorGone,"prompt":prompt,"held":held,"escaped":escaped})
 }
 type tcNormalRequester struct {inner *tcRequester;normal bool}
 func (r *tcNormalRequester) Request(ctx context.Context,q loop.Request)(*provider.Response,[]any,error) {

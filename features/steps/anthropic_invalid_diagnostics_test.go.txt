@@ -149,7 +149,7 @@ func adRun(t *testing.T, spec adSpec) adObservation {
 		rd.Definitions = defs
 		rd.Tools.Session = ss
 		d := &loop.Direct{Client: client, Session: ss, CacheID: "ad-cache", Observer: obs}
-		res, e := loop.Run(context.Background(), rd, input, d, loop.Hooks{BeforeCall: func(context.Context, tools.Call, []any) error { o.Hooks++; return nil }})
+		res, e := runGoalFixture(2, context.Background(), rd, input, d, loop.Hooks{BeforeCall: func(context.Context, tools.Call, []any) error { o.Hooks++; return nil }})
 		err = e
 		o.Response = res.Response
 		o.Records = obs.records
@@ -158,7 +158,7 @@ func adRun(t *testing.T, spec adSpec) adObservation {
 		if e != nil {
 			t.Fatal(e)
 		}
-		res, e := s.Round(context.Background(), "AD_SECRET_PROMPT_84")
+		res, e := s.Round(context.Background(), "AD_SECRET_PROMPT_84",fixtureGoal(2))
 		err = e
 		o.Response = res.Response
 	case "CLI":

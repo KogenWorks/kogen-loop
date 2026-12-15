@@ -236,7 +236,7 @@ func TestLToolResultElapsedHarness(t *testing.T) {
 		return "probe ran " + command + " ms", nil
 	}
 	started := time.Now()
-	res, roundErr := s.Round(context.Background(), "go")
+	res, roundErr := s.Round(context.Background(), "go",fixtureGoal(3))
 	ended := time.Now()
 	obs := map[string]any{
 		"seam": seam, "root": root, "started": started.UnixNano(), "ended": ended.UnixNano(), "ending": string(res.Ending),

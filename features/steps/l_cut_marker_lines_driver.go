@@ -4,7 +4,7 @@
 // observer and Gherkin own expectations. It is not part of the product module.
 //
 //	cut:   stdin is a JSON string; stdout is [tools.Cut(text), tools.Cut(tools.Cut(text))].
-//	read:  stdin is a JSON string written to big.txt; one loop.Run round calls read_file on
+//	read:  stdin is a JSON string written to big.txt; one goal loop calls read_file on
 //	       it and stdout is the function_call_output the engine delivered to the model.
 //	shell: stdin is a JSON string written to payload.txt; a shell call prints it and yields,
 //	       a handle call retrieves it, and stdout is [yield envelope, completed envelope].
@@ -76,7 +76,13 @@ func read(root, text string) any {
 	}}
 	session := sys.NewWith([]string{"HOME=" + root, "PATH=" + os.Getenv("PATH")}, root)
 	rd := loop.Round{Owner: "independent", Role: provider.Role{Provider: "chatgpt", Model: "fixture-model", Effort: "medium"}, Instructions: "cut marker acceptance", Definitions: []any{map[string]any{"name": "sentinel"}}, Tools: &tools.Tools{Root: root, Session: session, Enabled: []string{tools.ReadFileTool}}}
-	if _, err := loop.Run(context.Background(), rd, []any{map[string]any{"role": "user", "content": "start"}}, s, loop.Hooks{}); err != nil {
+	g := loop.GoalLoop{Round: rd, Requester: s, Goal: func(context.Context) ([]string, error) {
+		if len(s.seen) < 2 {
+			return []string{"deliver read-1"}, nil
+		}
+		return nil, nil
+	}}
+	if _, err := g.Run(context.Background(), []any{map[string]any{"role": "user", "content": "start"}}); err != nil {
 		panic(err)
 	}
 	if len(s.seen) != 2 {

@@ -82,7 +82,7 @@ func TestTurnTimingSessionAcceptance(t *testing.T) {
 		{DelayMS: 300, Items: []map[string]any{call("c2", "finish", map[string]any{"summary": "first"})}},
 		{DelayMS: 300, Items: []map[string]any{message("second answer")}},
 	})
-	first := runCLI(t, w, f, sessionTask(w, dir, false, map[string]any{"prompt": "start"}))
+	first := runCLI(t, w, f, sessionTask(w, dir, false, map[string]any{"prompt": "start", "goal": cliGoal(2)}))
 	if first.exit != 0 {
 		t.Fatal(first.stderr)
 	}

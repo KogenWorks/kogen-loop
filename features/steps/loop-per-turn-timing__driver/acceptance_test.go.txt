@@ -94,7 +94,7 @@ func TestLoopPerTurnTimingAcceptance(t *testing.T) {
 		return "probe ran " + command + " ms", nil
 	}
 	before := clock.now()
-	res, err := s.Round(context.Background(), "go")
+	res, err := s.Round(context.Background(), "go",fixtureGoal(len(cfg.Turns)))
 	wall := clock.now().Sub(before).Milliseconds()
 	obs := map[string]any{"ending": string(res.Ending), "wall_ms": wall, "err": fmt.Sprint(err)}
 	var responses, results []map[string]any

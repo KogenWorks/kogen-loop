@@ -150,7 +150,12 @@ func main() {
 	must(err)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	result, err := s.Round(ctx, "read the fixture")
+	result, err := s.Round(ctx, "read the fixture", func(context.Context) ([]string, error) {
+		if requests <= len(in.Calls) {
+			return []string{fmt.Sprintf("deliver %d more reads", len(in.Calls)+1-requests)}, nil
+		}
+		return nil, nil
+	})
 	must(err)
 	if serverError != "" {
 		panic(serverError)

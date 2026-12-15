@@ -70,6 +70,7 @@ func main() {
 	}
 	stop := errors.New("host stop")
 	trace := []string{}
+	var terminal any
 	h := loop.Hooks{
 		BeforeRequest: func(context.Context, []any) error { trace = append(trace, "request"); return nil },
 		BeforeCall: func(_ context.Context, call tools.Call, _ []any) error {
@@ -85,17 +86,22 @@ func main() {
 			}
 			return loop.Handled{}, nil
 		},
-		AfterCall: func(_ context.Context, call tools.Call, _ tools.Output, terminal bool, _ []any) error {
-			trace = append(trace, fmt.Sprintf("after:%v:%t", call.CallID(), terminal))
+		AfterCall: func(_ context.Context, call tools.Call, _ tools.Output, isTerminal bool, _ []any) error {
+			trace = append(trace, fmt.Sprintf("after:%v:%t", call.CallID(), isTerminal))
+			if isTerminal {
+				terminal = call.CallID()
+			}
 			return nil
 		},
 	}
 	rd := loop.Round{Owner: "independent", Role: provider.Role{Provider: "chatgpt", Model: "fixture-model", Effort: "medium"}, Instructions: "native acceptance", Definitions: []any{map[string]any{"name": "sentinel"}}, Terminal: c.Terminal, Tools: &tools.Tools{Root: root, Session: s, Enabled: []string{"read_file", "write_file", "shell"}}}
-	res, runErr := loop.Run(ctx, rd, []any{map[string]any{"role": "user", "content": "start"}}, rq, h)
-	var terminal any
-	if res.Terminal != nil {
-		terminal = res.Terminal.CallID()
-	}
+	g := loop.GoalLoop{Round: rd, Requester: rq, Hooks: h, Goal: func(context.Context) ([]string, error) {
+		if len(rq.seen) == len(c.Responses) {
+			return nil, nil
+		}
+		return []string{fmt.Sprintf("replay %d more responses", len(c.Responses)-len(rq.seen))}, nil
+	}}
+	res, runErr := g.Run(ctx, []any{map[string]any{"role": "user", "content": "start"}})
 	files := map[string]string{}
 	fileNames := []string{}
 	entries, _ := os.ReadDir(root)
@@ -116,5 +122,5 @@ func main() {
 	if runErr != nil {
 		errText = runErr.Error()
 	}
-	json.NewEncoder(os.Stdout).Encode(map[string]any{"ending": res.Ending, "terminal": terminal, "requests": res.Requests, "input": res.Input, "seen": rq.seen, "trace": trace, "error": errText, "host_error": errors.Is(runErr, stop), "cancelled": errors.Is(runErr, context.Canceled), "files": files, "file_names": fileNames, "cuts": cuts})
+	json.NewEncoder(os.Stdout).Encode(map[string]any{"ending": res.Outcome, "terminal": terminal, "requests": res.Turns, "input": res.Input, "seen": rq.seen, "trace": trace, "error": errText, "host_error": errors.Is(runErr, stop), "cancelled": errors.Is(runErr, context.Canceled), "files": files, "file_names": fileNames, "cuts": cuts})
 }
