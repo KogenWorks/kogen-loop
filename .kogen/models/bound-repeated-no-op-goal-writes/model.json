@@ -1,0 +1,10 @@
+{
+  "None": false,
+  "Path": ".kogen/models/bound-repeated-no-op-goal-writes/model.qnt",
+  "Invariants": [
+    "bounded"
+  ],
+  "Seed": "42",
+  "Samples": "1000",
+  "Steps": "20"
+}
