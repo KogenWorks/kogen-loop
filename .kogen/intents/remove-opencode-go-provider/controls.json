@@ -1,0 +1,1 @@
+{"deferred":"Removing the opencode-go provider and migrating shared Chat Completions tests spans more than 30 production, test, conformance, contract, golden, and documentation files across provider/, conformance/, contract/, docs/contract/, and tools/, exceeding the 8-file per-implementation limit of controls.json."}

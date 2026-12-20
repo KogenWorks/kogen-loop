@@ -34,7 +34,7 @@ Feature: Check a role's saved login without a model request
     Then loop-chatgpt-check-login-without-model: go test reports the expected CheckLogin outcome
       """
       {
-        "UnknownProvider":{"error":"provider/refused: unknown provider nobody","exit":4,"auth_requests":0,"refresh_requests":0,"model_requests":0},
+        "UnknownProvider":{"error":"provider/refused: unknown provider nobody; change the provider in .kogen/project.yaml","exit":4,"auth_requests":0,"refresh_requests":0,"model_requests":0},
         "InvalidSeam":{"error":"environment/invalid_test_seam: KOGEN_PROVIDER_URL must be http://127.0.0.1:<port> or http://localhost:<port>","exit":3,"auth_requests":0,"refresh_requests":0,"model_requests":0},
         "MissingBaseURL":{"error":"provider/refused: openai-compatible needs base_url in .kogen/project.yaml","exit":4,"auth_requests":0,"refresh_requests":0,"model_requests":0},
         "InvalidBudget":{"error":"provider/refused: response budget must be zero or between 1s and 30m0s","exit":4,"auth_requests":0,"refresh_requests":0,"model_requests":0},
