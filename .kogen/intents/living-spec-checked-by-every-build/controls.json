@@ -1,0 +1,17 @@
+{
+  "deferred": "The 13 files added under spec/ by branch lab/living-spec total 213,518 bytes, exceeding Shape's 8-file and 65,536-byte limit for a correct implementation overlay, and wiring the spec check requires the protected replacement of .kogen/project.yaml.",
+  "unproven": [
+    {
+      "scenario": "Executable spec check script passes all 23 living-spec scenarios",
+      "needs": ".kogen/project.yaml"
+    },
+    {
+      "scenario": "Four prose and feature chapters exist and README explains no Quint model",
+      "needs": ".kogen/project.yaml"
+    },
+    {
+      "scenario": "Project configuration registers the spec check",
+      "needs": ".kogen/project.yaml"
+    }
+  ]
+}
