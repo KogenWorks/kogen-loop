@@ -1,0 +1,57 @@
+{
+  "correct": {
+    "files": {
+      "provider/creds.go": {
+        "patch": "--- a/provider/creds.go\n+++ b/provider/creds.go\n@@ -219,5 +219,5 @@\n \n func unknownProvider(name string) error {\n-\treturn sys.Fail(\"provider\", \"refused\", \"unknown provider \"+name+\"; change the provider in .kogen/project.yaml\", 4)\n+\treturn sys.Fail(\"provider\", \"refused\", \"unknown provider \"+name+\"; change the provider in .kogen/models.yaml (.kogen/local/models.yaml wins when it sets that role)\", 4)\n }\n \n"
+      },
+      "provider/check.go": {
+        "patch": "--- a/provider/check.go\n+++ b/provider/check.go\n@@ -34,5 +34,5 @@\n \t}\n \tif info.external() && role.BaseURL == \"\" {\n-\t\treturn sys.Fail(\"provider\", \"refused\", info.Name+\" needs base_url in .kogen/project.yaml\", 4)\n+\t\treturn sys.Fail(\"provider\", \"refused\", info.Name+\" needs base_url in .kogen/models.yaml (.kogen/local/models.yaml wins when it sets that role)\", 4)\n \t}\n \tif info.messagesCompatible() && s.Getenv(\"KOGEN_PROVIDER_URL\") != \"\" {\n"
+      },
+      "provider/respond.go": {
+        "patch": "--- a/provider/respond.go\n+++ b/provider/respond.go\n@@ -227,5 +227,5 @@\n \t}\n \tif info.external() && req.Role.BaseURL == \"\" {\n-\t\treturn nil, sys.Fail(\"provider\", \"refused\", info.Name+\" needs base_url in .kogen/project.yaml\", 4)\n+\t\treturn nil, sys.Fail(\"provider\", \"refused\", info.Name+\" needs base_url in .kogen/models.yaml (.kogen/local/models.yaml wins when it sets that role)\", 4)\n \t}\n \tif info.messagesCompatible() && s.Getenv(\"KOGEN_PROVIDER_URL\") != \"\" {\n@@ -274,13 +274,11 @@\n \t\tclassification := Classify(req, s)\n \t\tcopy := *e\n-\t\tselector := \".kogen/project.yaml (role selection)\"\n+\t\tselector := \".kogen/models.yaml (role selection; .kogen/local/models.yaml wins when it sets that role)\"\n \t\trole := classification.Role\n \t\tif role == \"shape\" || role == \"build\" || role == \"review\" {\n-\t\t\tselector = \".kogen/project.yaml models.\" + role + \".model / models.\" + role + \".effort\"\n-\t\t} else if role == \"read\" || role == \"probe\" || role == \"draft\" {\n-\t\t\tselector = \".kogen/project.yaml shape_workers.\" + role + \".model / shape_workers.\" + role + \".effort\"\n+\t\t\tselector = \".kogen/models.yaml models.\" + role + \".model / models.\" + role + \".effort (.kogen/local/models.yaml wins when it sets that role)\"\n \t\t} else if role == \"\" {\n \t\t\trole = \"unknown\"\n \t\t}\n \t\tcopy.Lines = append(append([]string(nil), e.Lines...), \"selection \"+classification.Status+\": role \"+role+\", provider \"+classification.Provider+\", configured model \"+classification.Model+\", effort \"+classification.Effort+\"; edit \"+selector)\n \t\terr = &copy\n@@ -303,5 +301,5 @@\n \tc := *e\n \tc.Lines = append(append([]string(nil), e.Lines...), \"model \"+role.Model+\" with effort \"+role.Effort+\n-\t\t\" was sent to \"+info.Label+\" unchanged and not retried; if \"+info.Label+\" does not offer them, set another model or effort for this role in .kogen/project.yaml\")\n+\t\t\" was sent to \"+info.Label+\" unchanged and not retried; if \"+info.Label+\" does not offer them, set another model or effort for this role in .kogen/models.yaml (.kogen/local/models.yaml wins when it sets that role)\")\n \treturn &c\n }\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "unknown-provider-still-names-project-yaml",
+      "scenario": "Unknown provider message names models.yaml and local override",
+      "step": "Then model-refusals-name-the-models-file: each preflight error exits 4 and names .kogen/models.yaml and .kogen/local/models.yaml without project.yaml",
+      "files": {
+        "provider/creds.go": {
+          "patch": "--- a/provider/creds.go\n+++ b/provider/creds.go\n@@ -219,5 +219,5 @@\n \n func unknownProvider(name string) error {\n-\treturn sys.Fail(\"provider\", \"refused\", \"unknown provider \"+name+\"; change the provider in .kogen/models.yaml (.kogen/local/models.yaml wins when it sets that role)\", 4)\n+\treturn sys.Fail(\"provider\", \"refused\", \"unknown provider \"+name+\"; change the provider in .kogen/project.yaml\", 4)\n }\n \n"
+        }
+      }
+    },
+    {
+      "name": "missing-base-url-still-names-project-yaml",
+      "scenario": "Missing base_url message names models.yaml and local override",
+      "step": "Then model-refusals-name-the-models-file: each preflight error exits 4 and names .kogen/models.yaml and .kogen/local/models.yaml without project.yaml",
+      "files": {
+        "provider/check.go": {
+          "patch": "--- a/provider/check.go\n+++ b/provider/check.go\n@@ -34,5 +34,5 @@\n \t}\n \tif info.external() && role.BaseURL == \"\" {\n-\t\treturn sys.Fail(\"provider\", \"refused\", info.Name+\" needs base_url in .kogen/models.yaml (.kogen/local/models.yaml wins when it sets that role)\", 4)\n+\t\treturn sys.Fail(\"provider\", \"refused\", info.Name+\" needs base_url in .kogen/project.yaml\", 4)\n \t}\n \tif info.messagesCompatible() && s.Getenv(\"KOGEN_PROVIDER_URL\") != \"\" {\n"
+        }
+      }
+    },
+    {
+      "name": "refusal-keeps-shape-workers",
+      "scenario": "Refusal for other roles omits shape_workers and names models.yaml",
+      "step": "And model-refusals-name-the-models-file: no refusal line names shape_workers",
+      "files": {
+        "provider/respond.go": {
+          "patch": "--- a/provider/respond.go\n+++ b/provider/respond.go\n@@ -274,11 +274,13 @@\n \t\tclassification := Classify(req, s)\n \t\tcopy := *e\n \t\tselector := \".kogen/models.yaml (role selection; .kogen/local/models.yaml wins when it sets that role)\"\n \t\trole := classification.Role\n \t\tif role == \"shape\" || role == \"build\" || role == \"review\" {\n \t\t\tselector = \".kogen/models.yaml models.\" + role + \".model / models.\" + role + \".effort (.kogen/local/models.yaml wins when it sets that role)\"\n+\t\t} else if role == \"read\" || role == \"probe\" || role == \"draft\" {\n+\t\t\tselector = \".kogen/models.yaml shape_workers.\" + role + \".model / shape_workers.\" + role + \".effort (.kogen/local/models.yaml wins when it sets that role)\"\n \t\t} else if role == \"\" {\n \t\t\trole = \"unknown\"\n \t\t}\n \t\tcopy.Lines = append(append([]string(nil), e.Lines...), \"selection \"+classification.Status+\": role \"+role+\", provider \"+classification.Provider+\", configured model \"+classification.Model+\", effort \"+classification.Effort+\"; edit \"+selector)\n \t\terr = &copy\n"
+        }
+      }
+    },
+    {
+      "name": "model-hint-omits-local-models-yaml",
+      "scenario": "Refusal for shape build and review roles names models.yaml and role keys",
+      "step": "And model-refusals-name-the-models-file: each refusal's hint and selection lines name .kogen/models.yaml and .kogen/local/models.yaml without project.yaml",
+      "files": {
+        "provider/respond.go": {
+          "patch": "--- a/provider/respond.go\n+++ b/provider/respond.go\n@@ -301,5 +301,5 @@\n \tc := *e\n \tc.Lines = append(append([]string(nil), e.Lines...), \"model \"+role.Model+\" with effort \"+role.Effort+\n-\t\t\" was sent to \"+info.Label+\" unchanged and not retried; if \"+info.Label+\" does not offer them, set another model or effort for this role in .kogen/models.yaml (.kogen/local/models.yaml wins when it sets that role)\")\n+\t\t\" was sent to \"+info.Label+\" unchanged and not retried; if \"+info.Label+\" does not offer them, set another model or effort for this role in .kogen/models.yaml\")\n \treturn &c\n }\n"
+        }
+      }
+    }
+  ]
+}
