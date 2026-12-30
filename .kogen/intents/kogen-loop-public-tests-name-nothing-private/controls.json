@@ -1,0 +1,13 @@
+{
+  "deferred": "All three files this change edits live under features/steps/ and are declared protected files, which controls.json may not overwrite.",
+  "unproven": [
+    {
+      "scenario": "The three step files hold no real private machine or account name",
+      "needs": "features/steps/l_public_ready.js"
+    },
+    {
+      "scenario": "Made-up names of each form fail both name checks",
+      "needs": "features/steps/l_public_ready.js"
+    }
+  ]
+}

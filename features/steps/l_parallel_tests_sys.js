@@ -70,7 +70,7 @@ function measure() {
   try {
     const archive = path.join(dir,'base.tar');
     // Read only the immutable supplied commit, never the source worktree.
-    command('git',['-C','/Users/kogen-runner/work.noindex/src/l-parallel-tests-sys','archive','--format=tar','--output='+archive,base],process.cwd());
+    command('git',['-C','/Users/example-runner/work.noindex/src/l-parallel-tests-sys','archive','--format=tar','--output='+archive,base],process.cwd());
     command('tar',['-xf',archive,'-C',dir],process.cwd());
     const before = [], after = [];
     function record(label,r) {

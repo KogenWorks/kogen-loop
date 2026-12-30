@@ -16,7 +16,7 @@ Then('tracked public documentation has no private identity or setup residues', f
   const patterns = [
     new RegExp('/' + '(?:Users|home)/[^\\s`"<>]+', 'i'),
     new RegExp('~/' + 'work\\.noindex/'),
-    new RegExp('kogen-' + '(?:runner|macbook-runner|linux-macbook|bench-eu2)', 'i'),
+    new RegExp('example-' + '(?:runner|laptop-runner|linux-laptop|bench-host)', 'i'),
     new RegExp('almir' + 'sarajcic', 'i'),
     new RegExp('GOPR' + 'IVATE|instead' + 'Of'),
     /contributions? (?:are |is )?not (?:accepted|welcome)/i
