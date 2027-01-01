@@ -9,8 +9,8 @@ import (
 )
 
 func main() {
-	enc := json.NewEncoder(os.Stdout)
-	if err := enc.Encode(provider.Profiles()); err != nil {
+	listing := map[string]any{"catalog": provider.Profiles(), "text": provider.OfficialText()}
+	if err := json.NewEncoder(os.Stdout).Encode(listing); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
