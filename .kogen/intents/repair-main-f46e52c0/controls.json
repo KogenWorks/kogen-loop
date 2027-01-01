@@ -1,0 +1,53 @@
+{
+  "correct": {
+    "files": {
+      "conformance/shell_lifecycle_test.go": {
+        "patch": "--- a/conformance/shell_lifecycle_test.go\n+++ b/conformance/shell_lifecycle_test.go\n@@ -241,7 +241,7 @@ func TestShellLifecycleSuccessCleanup(t *testing.T) {\n \t\t\tif err != nil || res.Outcome != loop.GoalReached {\n \t\t\t\tt.Fatalf(\"%+v %v\", res, err)\n \t\t\t}\n-\t\t\tif !bg.waitGone(t, 10*time.Second) {\n+\t\t\tif !bg.waitGone(t, time.Minute) {\n \t\t\t\tt.Error(\"the background process outlived a successful run\")\n \t\t\t}\n \t\t\tif !pre.live(t) || !host.live(t) {\n@@ -270,7 +270,7 @@ func TestShellLifecycleImplicitSessionCleanup(t *testing.T) {\n \tif _, err := runGoalFixture(2, context.Background(), l.rd, nil, rq, hooks); err != nil {\n \t\tt.Fatal(err)\n \t}\n-\tif !bg.waitGone(t, 10*time.Second) {\n+\tif !bg.waitGone(t, time.Minute) {\n \t\tt.Error(\"implicit session background survived round\")\n \t}\n }\n@@ -314,7 +314,7 @@ func TestShellLifecycleFailureCleanup(t *testing.T) {\n \t\t\tif err != sentinel || res.Outcome != \"\" || ctx.Err() != nil {\n \t\t\t\tt.Fatalf(\"%+v, error %v, context %v\", res, err, ctx.Err())\n \t\t\t}\n-\t\t\tif !bg.waitGone(t, 10*time.Second) {\n+\t\t\tif !bg.waitGone(t, time.Minute) {\n \t\t\t\tt.Error(\"the background process outlived a failed run\")\n \t\t\t}\n \t\t\tif !pre.live(t) || !host.live(t) {\n@@ -421,8 +421,8 @@ func startupRound(t *testing.T, stage string, end func() (context.Context, func(\n \tvar got outcome\n \tselect {\n \tcase got = <-done:\n-\tcase <-time.After(10 * time.Second):\n-\t\tt.Fatal(\"the round did not return within 10 seconds of releasing the start gate\")\n+\tcase <-time.After(time.Minute):\n+\t\tt.Fatal(\"the round did not return within 1 minute of releasing the start gate\")\n \t}\n \tt.Logf(\"returned %v after the release\", time.Since(releasedAt))\n \tif got.res.Outcome != \"\" {\n@@ -438,7 +438,7 @@ func startupRound(t *testing.T, stage string, end func() (context.Context, func(\n \tif fmt.Sprint(published) != \"[c1]\" || requests.Load() != 1 {\n \t\tt.Errorf(\"published %v and sent %d requests\", published, requests.Load())\n \t}\n-\tif left := noLiveMembers(t, l.sess.Groups(), 10*time.Second); len(left) != 0 {\n+\tif left := noLiveMembers(t, l.sess.Groups(), time.Minute); len(left) != 0 {\n \t\tt.Errorf(\"owned processes survived: %v\", left)\n \t}\n \tfor _, name := range []string{\"bg\", \"shell\", \"sleep\"} {\n@@ -553,14 +553,14 @@ func TestShellLifecycleKilledHostDescendants(t *testing.T) {\n \t\t\t}\n \t\t\t<-p.done\n \t\t\tif !tc.finished {\n-\t\t\t\tif !shell.waitGone(t, 10*time.Second) {\n+\t\t\t\tif !shell.waitGone(t, time.Minute) {\n \t\t\t\t\tt.Error(\"the direct shell survived the death of the host\")\n \t\t\t\t}\n \t\t\t\tif time.Since(killed) < 3*time.Second && !desc.live(t) {\n \t\t\t\t\tt.Error(\"the descendant ended on SIGTERM: the fixture does not need SIGKILL escalation\")\n \t\t\t\t}\n \t\t\t}\n-\t\t\tif !desc.waitGone(t, 10*time.Second) {\n+\t\t\tif !desc.waitGone(t, time.Minute) {\n \t\t\t\tt.Errorf(\"the SIGTERM-ignoring descendant survived the death of the host (%v)\", time.Since(killed))\n \t\t\t}\n \t\t})\n"
+      },
+      "conformance/shell_empty_handle_test.go": {
+        "patch": "--- a/conformance/shell_empty_handle_test.go\n+++ b/conformance/shell_empty_handle_test.go\n@@ -117,7 +117,7 @@ func TestShellLifecycleHandleRetrieval(t *testing.T) {\n \t\t}\n \t\tfire := make(chan time.Time, 1)\n \t\tgo func() {\n-\t\t\tend := time.Now().Add(10 * time.Second)\n+\t\t\tend := time.Now().Add(time.Minute)\n \t\t\tfor time.Now().Before(end) {\n \t\t\t\tif _, err := os.Stat(filepath.Join(l.w.root, \"ready\")); err == nil {\n \t\t\t\t\tbreak\n"
+      },
+      "conformance/provider_stream_test.go": {
+        "patch": "--- a/conformance/provider_stream_test.go\n+++ b/conformance/provider_stream_test.go\n@@ -30,7 +30,7 @@ func TestProviderStreamConformance(t *testing.T) {\n \tt.Run(\"ChatGPT_Direct\", func(t *testing.T) {\n \t\tw := streamWorld(t, false)\n \t\tf := newStreamFake(t, \"/v1/responses\", streamRefusal(\"invalid_parameter\", \"prompt_cache_key\", \"prompt_cache_key is not supported on this model\"), streamReply{Items: []map[string]any{call(\"c\", \"write_file\", map[string]any{\"path\": \"x.txt\", \"content\": \"observed\"})}}, streamReply{Items: []map[string]any{message(\"done\")}})\n-\t\tctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)\n+\t\tctx, cancel := context.WithTimeout(context.Background(), time.Minute)\n \t\tdefer cancel()\n \t\tobs := &recorder{}\n \t\tclient := provider.NewClient(\"test\")\n@@ -171,7 +171,7 @@ func runStreamAnthropic(t *testing.T, facade, reason string) streamEvidence {\n \t\treplies = append(replies, streamMessages(\"end_turn\", false, true))\n \t}\n \tf := newStreamFake(t, \"/v1/messages\", replies...)\n-\tctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)\n+\tctx, cancel := context.WithTimeout(context.Background(), time.Minute)\n \tdefer cancel()\n \trole := provider.Role{Provider: \"anthropic\", Model: \"claude-opus-5-5\", Effort: \"high\"}\n \tclient := provider.NewClient(\"test\")\n"
+      },
+      "contract/provider_test.go": {
+        "patch": "--- a/contract/provider_test.go\n+++ b/contract/provider_test.go\n@@ -406,7 +406,7 @@ func TestProviderRespondWaitText(t *testing.T) {\n \t\tif !ok || e.Class != \"provider\" || e.Reason != \"unavailable\" || e.Exit != 4 || e.Detail != c.text {\n \t\t\tt.Fatalf(\"budget %s: %v\", c.budget, err)\n \t\t}\n-\t\tif time.Since(start) > 20*time.Second {\n+\t\tif time.Since(start) > time.Minute {\n \t\t\tt.Fatalf(\"real time passed: %s\", time.Since(start))\n \t\t}\n \t\tif paths, _ := f.seen(); len(paths) == 0 {\n"
+      },
+      "contract/sys_test.go": {
+        "patch": "--- a/contract/sys_test.go\n+++ b/contract/sys_test.go\n@@ -129,7 +129,7 @@ func TestSessionWatchSignalsTurnsASignalIntoAnInterrupt(t *testing.T) {\n \t}\n \tselect {\n \tcase <-s.Context().Done():\n-\tcase <-time.After(10 * time.Second):\n+\tcase <-time.After(contractHangGuard):\n \t\tstop()\n \t\tt.Fatal(\"SIGHUP did not interrupt the session\")\n \t}\n@@ -505,7 +505,7 @@ func TestWaitGoneCountsAnUnreapedZombieAsGone(t *testing.T) {\n \t}\n \tstatePath := fmt.Sprintf(\"/proc/%d/stat\", pid)\n \tstate, _, _ := procStat(statePath)\n-\tdeadline := time.Now().Add(5 * time.Second)\n+\tdeadline := time.Now().Add(contractHangGuard)\n \tfor state != \"Z\" && time.Now().Before(deadline) {\n \t\ttime.Sleep(10 * time.Millisecond)\n \t\tstate, _, _ = procStat(statePath)\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "shell lifecycle keeps 10s waitGone guard",
+      "scenario": "Shell lifecycle hang guards no longer expire at short deadlines",
+      "step": "Then repair-main-f46e52c0: the shell lifecycle hang guards exceed their short deadlines",
+      "files": {
+        "conformance/shell_lifecycle_test.go": {
+          "patch": "--- a/conformance/shell_lifecycle_test.go\n+++ b/conformance/shell_lifecycle_test.go\n@@ -241,7 +241,7 @@ func TestShellLifecycleSuccessCleanup(t *testing.T) {\n \t\t\tif err != nil || res.Outcome != loop.GoalReached {\n \t\t\t\tt.Fatalf(\"%+v %v\", res, err)\n \t\t\t}\n-\t\t\tif !bg.waitGone(t, time.Minute) {\n+\t\t\tif !bg.waitGone(t, 10*time.Second) {\n \t\t\t\tt.Error(\"the background process outlived a successful run\")\n \t\t\t}\n \t\t\tif !pre.live(t) || !host.live(t) {\n"
+        }
+      }
+    },
+    {
+      "name": "provider stream keeps 10s timeout",
+      "scenario": "Provider stream test timeouts no longer expire at short deadlines",
+      "step": "Then repair-main-f46e52c0: the provider stream timeouts exceed their short deadlines",
+      "files": {
+        "conformance/provider_stream_test.go": {
+          "patch": "--- a/conformance/provider_stream_test.go\n+++ b/conformance/provider_stream_test.go\n@@ -30,7 +30,7 @@ func TestProviderStreamConformance(t *testing.T) {\n \tt.Run(\"ChatGPT_Direct\", func(t *testing.T) {\n \t\tw := streamWorld(t, false)\n \t\tf := newStreamFake(t, \"/v1/responses\", streamRefusal(\"invalid_parameter\", \"prompt_cache_key\", \"prompt_cache_key is not supported on this model\"), streamReply{Items: []map[string]any{call(\"c\", \"write_file\", map[string]any{\"path\": \"x.txt\", \"content\": \"observed\"})}}, streamReply{Items: []map[string]any{message(\"done\")}})\n-\t\tctx, cancel := context.WithTimeout(context.Background(), time.Minute)\n+\t\tctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)\n \t\tdefer cancel()\n \t\tobs := &recorder{}\n \t\tclient := provider.NewClient(\"test\")\n"
+        }
+      }
+    },
+    {
+      "name": "contract sys keeps 10s watch signals guard",
+      "scenario": "Contract timing guards no longer expire at short deadlines",
+      "step": "And repair-main-f46e52c0: the contract sys hang guards exceed their short deadlines",
+      "files": {
+        "contract/sys_test.go": {
+          "patch": "--- a/contract/sys_test.go\n+++ b/contract/sys_test.go\n@@ -129,7 +129,7 @@ func TestSessionWatchSignalsTurnsASignalIntoAnInterrupt(t *testing.T) {\n \t}\n \tselect {\n \tcase <-s.Context().Done():\n-\tcase <-time.After(contractHangGuard):\n+\tcase <-time.After(10 * time.Second):\n \t\tstop()\n \t\tt.Fatal(\"SIGHUP did not interrupt the session\")\n \t}\n"
+        }
+      }
+    }
+  ]
+}

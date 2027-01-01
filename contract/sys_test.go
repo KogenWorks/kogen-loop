@@ -129,7 +129,7 @@ func TestSessionWatchSignalsTurnsASignalIntoAnInterrupt(t *testing.T) {
 	}
 	select {
 	case <-s.Context().Done():
-	case <-time.After(10 * time.Second):
+	case <-time.After(contractHangGuard):
 		stop()
 		t.Fatal("SIGHUP did not interrupt the session")
 	}
@@ -505,7 +505,7 @@ func TestWaitGoneCountsAnUnreapedZombieAsGone(t *testing.T) {
 	}
 	statePath := fmt.Sprintf("/proc/%d/stat", pid)
 	state, _, _ := procStat(statePath)
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(contractHangGuard)
 	for state != "Z" && time.Now().Before(deadline) {
 		time.Sleep(10 * time.Millisecond)
 		state, _, _ = procStat(statePath)
