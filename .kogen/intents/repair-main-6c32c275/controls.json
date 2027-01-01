@@ -1,0 +1,57 @@
+{
+  "correct": {
+    "files": {
+      "contract/sys_test.go": {
+        "patch": "--- a/contract/sys_test.go\n+++ b/contract/sys_test.go\n@@ -232,7 +232,7 @@\n \ts, _, _ := newSession(t)\n \tstart := time.Now()\n \tr, err := s.Run(\"sleep 30\", s.Cwd, sys.Options{Timeout: 200 * time.Millisecond, Context: context.Background()})\n-\tif err != nil || !r.TimedOut || r.Status != 143 || time.Since(start) > 10*time.Second {\n+\tif err != nil || !r.TimedOut || r.Status != 143 {\n \t\tt.Fatalf(\"Run = %+v, %v after %v\", r, err, time.Since(start))\n \t}\n \tif g := s.Groups(); len(g) != 1 {\n@@ -517,11 +517,7 @@\n \tif err := syscall.Kill(-pid, 0); err != nil {\n \t\tt.Fatalf(\"kill with signal 0 on the group of the zombie member %d = %v, want success\", pid, err)\n \t}\n-\tstart := time.Now()\n \twaitGone(t, pid, \"the zombie group\")\n-\tif d := time.Since(start); d > 2*time.Second {\n-\t\tt.Fatalf(\"waitGone took %v for a group whose only member is a zombie\", d)\n-\t}\n }\n \n // TestWaitGoneFailsWhileAMemberRuns pins that a group with a running member still fails after the\n"
+      },
+      "conformance/process_test.go": {
+        "patch": "--- a/conformance/process_test.go\n+++ b/conformance/process_test.go\n@@ -453,11 +453,7 @@\n \tt.Parallel()\n \tw := newWorld(t).signIn()\n \tf := newFakeProvider(t, []exchange{{Hang: true}})\n-\tstart := time.Now()\n \tr := runCLI(t, w, f, w.task(map[string]any{\"deadline_seconds\": 1}))\n-\tif time.Since(start) > 20*time.Second {\n-\t\tt.Errorf(\"the deadline took %v\", time.Since(start))\n-\t}\n \tif r.exit != 1 {\n \t\tt.Errorf(\"exit %d\", r.exit)\n \t}\n"
+      },
+      "conformance/shell_lifecycle_test.go": {
+        "patch": "--- a/conformance/shell_lifecycle_test.go\n+++ b/conformance/shell_lifecycle_test.go\n@@ -488,13 +488,9 @@\n \t\tw := newWorld(t).signIn()\n \t\tcommand := `echo $$ > shell.pid; ` + resistant(w.root, \"desc\") + ` wait`\n \t\tf := newFakeProvider(t, []exchange{{Items: []map[string]any{call(\"c1\", \"shell\", map[string]any{\"command\": command})}}, {Hang: true}})\n-\t\tstart := time.Now()\n \t\tp := startCLI(t, w, f, mustJSON(t, w.task(map[string]any{\"deadline_seconds\": 2})), \"run\", \"--task\", \"-\")\n \t\tshell, desc := own(t, filepath.Join(w.root, \"shell.pid\")), own(t, filepath.Join(w.root, \"desc.pid\"))\n \t\tr := p.result()\n-\t\tif time.Since(start) > 20*time.Second {\n-\t\t\tt.Errorf(\"the deadline took %v\", time.Since(start))\n-\t\t}\n \t\tif r.exit != 1 {\n \t\t\tt.Errorf(\"exit %d (stderr %s)\", r.exit, r.stderr)\n \t\t}\n@@ -508,7 +504,7 @@\n \t\t\tt.Errorf(\"the deadline ends the initial wait: expected no result and one request (%d requests)\", len(f.requests()))\n \t\t}\n \t\tfor name, o := range map[string]owned{\"shell\": shell, \"descendant\": desc} {\n-\t\t\tif !o.waitGone(t, 2*time.Second) {\n+\t\t\tif !o.waitGone(t, time.Minute) {\n \t\t\t\tt.Errorf(\"the %s survived the process that was told to stop it\", name)\n \t\t\t}\n \t\t}\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "keep-timeout-10s",
+      "scenario": "TestRunTimeout drops its 10s wall-clock limit",
+      "step": "Then repair-main-6c32c275: check contract-timeout finds no tight wall-clock deadline",
+      "files": {
+        "contract/sys_test.go": {
+          "patch": "--- a/contract/sys_test.go\n+++ b/contract/sys_test.go\n@@ -232,7 +232,7 @@\n \ts, _, _ := newSession(t)\n \tstart := time.Now()\n \tr, err := s.Run(\"sleep 30\", s.Cwd, sys.Options{Timeout: 200 * time.Millisecond, Context: context.Background()})\n-\tif err != nil || !r.TimedOut || r.Status != 143 {\n+\tif err != nil || !r.TimedOut || r.Status != 143 || time.Since(start) > 10*time.Second {\n \t\tt.Fatalf(\"Run = %+v, %v after %v\", r, err, time.Since(start))\n \t}\n \tif g := s.Groups(); len(g) != 1 {\n"
+        }
+      }
+    },
+    {
+      "name": "keep-zombie-2s",
+      "scenario": "TestWaitGoneCountsAnUnreapedZombieAsGone drops its 2s wall-clock limit",
+      "step": "Then repair-main-6c32c275: check contract-zombie finds no tight wall-clock deadline",
+      "files": {
+        "contract/sys_test.go": {
+          "patch": "--- a/contract/sys_test.go\n+++ b/contract/sys_test.go\n@@ -517,7 +517,11 @@\n \tif err := syscall.Kill(-pid, 0); err != nil {\n \t\tt.Fatalf(\"kill with signal 0 on the group of the zombie member %d = %v, want success\", pid, err)\n \t}\n+\tstart := time.Now()\n \twaitGone(t, pid, \"the zombie group\")\n+\tif d := time.Since(start); d > 2*time.Second {\n+\t\tt.Fatalf(\"waitGone took %v for a group whose only member is a zombie\", d)\n+\t}\n }\n \n // TestWaitGoneFailsWhileAMemberRuns pins that a group with a running member still fails after the\n"
+        }
+      }
+    },
+    {
+      "name": "keep-process-deadline-20s",
+      "scenario": "TestDeadlineEndsAHangingRequest drops its 20s wall-clock limit",
+      "step": "Then repair-main-6c32c275: check process-deadline finds no tight wall-clock deadline",
+      "files": {
+        "conformance/process_test.go": {
+          "patch": "--- a/conformance/process_test.go\n+++ b/conformance/process_test.go\n@@ -453,7 +453,11 @@\n \tt.Parallel()\n \tw := newWorld(t).signIn()\n \tf := newFakeProvider(t, []exchange{{Hang: true}})\n+\tstart := time.Now()\n \tr := runCLI(t, w, f, w.task(map[string]any{\"deadline_seconds\": 1}))\n+\tif time.Since(start) > 20*time.Second {\n+\t\tt.Errorf(\"the deadline took %v\", time.Since(start))\n+\t}\n \tif r.exit != 1 {\n \t\tt.Errorf(\"exit %d\", r.exit)\n \t}\n"
+        }
+      }
+    },
+    {
+      "name": "keep-startup-waitgone-2s",
+      "scenario": "TestShellLifecycleDeadlineStartup drops its tight wall-clock limits",
+      "step": "Then repair-main-6c32c275: check startup-deadline finds no tight wall-clock deadline",
+      "files": {
+        "conformance/shell_lifecycle_test.go": {
+          "patch": "--- a/conformance/shell_lifecycle_test.go\n+++ b/conformance/shell_lifecycle_test.go\n@@ -504,7 +504,7 @@\n \t\t\tt.Errorf(\"the deadline ends the initial wait: expected no result and one request (%d requests)\", len(f.requests()))\n \t\t}\n \t\tfor name, o := range map[string]owned{\"shell\": shell, \"descendant\": desc} {\n-\t\t\tif !o.waitGone(t, time.Minute) {\n+\t\t\tif !o.waitGone(t, 2*time.Second) {\n \t\t\t\tt.Errorf(\"the %s survived the process that was told to stop it\", name)\n \t\t\t}\n \t\t}\n"
+        }
+      }
+    }
+  ]
+}
