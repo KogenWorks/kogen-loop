@@ -2,6 +2,66 @@
   "schema_version": 1,
   "profiles": [
     {
+      "id": "gemini-2-5-pro",
+      "provider": "gemini",
+      "model": "gemini-2.5-pro",
+      "route": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+      "documented_efforts": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "limits": {
+        "context_tokens": 1000000,
+        "max_input_tokens": null,
+        "max_output_tokens": 65536,
+        "reserve_tokens": 131072
+      },
+      "settings": {
+        "wire": "chat",
+        "stream": true,
+        "effort": "reasoning_effort",
+        "reasoning": "summary",
+        "output": "max_tokens",
+        "tools": "auto",
+        "schema": "parameters",
+        "replay": "messages",
+        "cache": "none",
+        "images": "unsupported"
+      },
+      "qualifications": [
+        {
+          "role": "shape",
+          "effort": "high",
+          "evidence_ids": [
+            "go-live-2026-10-24"
+          ]
+        },
+        {
+          "role": "build",
+          "effort": "medium",
+          "evidence_ids": [
+            "go-live-2026-10-24"
+          ]
+        },
+        {
+          "role": "review",
+          "effort": "high",
+          "evidence_ids": [
+            "go-live-2026-10-24"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "id": "go-live-2026-10-24",
+          "source_tree": "7e708f1c81a8d9d68956e422f2935b3959fc7639",
+          "archive_sha256": "eaa60cc4383f25180542bf97f572b653a773dbc46538a48f816e519c0b76beee",
+          "landed_commit": "bd800096ab51c34a8a4ce4fca7696122f0152b5b"
+        }
+      ]
+    },
+    {
       "id": "chatgpt-sol-6-1",
       "provider": "chatgpt",
       "model": "gpt-6.1-sol",
